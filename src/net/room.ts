@@ -138,6 +138,8 @@ export class RoomLink {
 
   /** Cierto cuando algún servidor ya entregó todo lo que tenía guardado. */
   get synced() { return this.clients.some((c) => c.ready); }
+  /** Cierto cuando ya contestaron todos: solo entonces se puede decir que una sala no existe. */
+  get settled() { return this.clients.every((c) => c.ready); }
 
   subscribe(fn: (v: View) => void) {
     this.listeners.add(fn);

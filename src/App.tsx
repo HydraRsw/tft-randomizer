@@ -33,14 +33,15 @@ export function App() {
     try {
       link = await RoomLink.open(code, me.pid);
       const limit = Date.now() + 15_000;
-      while (!link.synced && !(link.view().room && !create) && Date.now() < limit) await wait(100);
+      if (create) while (!link.synced && Date.now() < limit) await wait(100);
+      // Un servidor puede ir lento y ser justo el que tiene la sala: se espera a todos.
+      else while (!link.view().room && !link.settled && Date.now() < limit) await wait(100);
       const view = link.view();
       if (!view.online) throw new Error('No hay conexión con el servidor de salas. Revisa tu internet e inténtalo de nuevo.');
       if (create) {
         link.writeRoom({ game: create, host: me.pid, phase: 'lobby', round: 0, options: DEFAULTS, hands: {}, history: [], kicked: [] });
       } else {
-        // El segundo servidor puede tardar un poco más en entregar la sala.
-        for (let i = 0; i < 30 && !link.view().room; i++) await wait(100);
+        for (let i = 0; i < 20 && !link.view().room; i++) await wait(100);
         const { room } = link.view();
         if (!room) throw new Error(`No existe la sala ${code}. Pide el código otra vez.`);
         await wait(700);
