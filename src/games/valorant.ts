@@ -36,7 +36,7 @@ function weaponLevel(w: Weapon): Level {
 }
 
 // Etiquetas compartidas: dos condiciones con la misma etiqueta no salen juntas.
-const GUN = 'g:arma', SHIELD = 'g:escudo', ABILITY = 'g:habilidad', KILLS = 'g:bajas', SPIKE = 'g:spike', FIRST = 'g:primera';
+const GUN = 'g:arma', SHIELD = 'g:escudo', ABILITY = 'g:habilidad', KILLS = 'g:bajas', SPIKE = 'g:spike', FIRST = 'g:primera', SOUND = 'g:sonido', KNIFE = 'g:cuchillo', CLUTCH = 'g:clutch', MVP = 'g:mvp';
 
 type Text = { level: Level; title: string; detail: string; needs?: string[]; bans?: string[] };
 
@@ -59,11 +59,15 @@ const GOALS: Text[] = [
   { level: 2, title: 'Planta 3 veces', detail: 'Planta la Spike en 3 rondas distintas.', needs: [SPIKE] },
   { level: 2, title: 'Triple baja', detail: 'Elimina a 3 rivales en una misma ronda.' },
   { level: 3, title: '20 bajas', detail: 'Termina la partida con 20 bajas o más.', needs: [KILLS] },
-  { level: 3, title: 'Baja con cuchillo', detail: 'Elimina a un rival con el cuchillo.' },
-  { level: 3, title: 'Gana un 1 contra 2', detail: 'Quédate solo contra 2 o más y gana la ronda.' },
-  { level: 3, title: 'MVP de tu equipo', detail: 'Termina con la mejor puntuación de combate de tu equipo.' },
+  { level: 3, title: 'Baja con cuchillo', detail: 'Elimina a un rival con el cuchillo.', needs: [KNIFE] },
+  { level: 3, title: 'Gana un 1 contra 2', detail: 'Quédate solo contra 2 o más y gana la ronda.', needs: [CLUTCH] },
+  { level: 3, title: 'MVP de tu equipo', detail: 'Termina con la mejor puntuación de combate de tu equipo.', needs: [MVP] },
+  { level: 3, title: 'Planta 5 veces', detail: 'Planta la Spike en 5 rondas distintas.', needs: [SPIKE] },
+  { level: 4, title: 'Seis primeras bajas', detail: 'Consigue la primera baja en 6 rondas distintas.', needs: [FIRST] },
+  { level: 4, title: 'Gana un 1 contra 3', detail: 'Quédate solo contra 3 o más y gana la ronda.', needs: [CLUTCH] },
+  { level: 4, title: 'Tres bajas con cuchillo', detail: 'Elimina a 3 rivales con el cuchillo en la partida.', needs: [KNIFE] },
   { level: 4, title: 'Ace', detail: 'Elimina a los 5 rivales en una misma ronda.' },
-  { level: 4, title: 'MVP de la partida', detail: 'Termina con la mejor puntuación de combate de los dos equipos.' },
+  { level: 4, title: 'MVP de la partida', detail: 'Termina con la mejor puntuación de combate de los dos equipos.', needs: [MVP] },
   { level: 4, title: '30 bajas', detail: 'Termina la partida con 30 bajas o más.', needs: [KILLS] },
 ];
 
@@ -74,7 +78,8 @@ const RULES: Text[] = [
   { level: 2, title: 'Rodillas malas', detail: 'No te agaches en toda la partida.' },
   { level: 2, title: 'Primero en entrar', detail: 'En ataque, entra siempre antes que tu equipo al sitio.' },
   { level: 3, title: 'De segunda mano', detail: 'Desde la ronda 3, usa solo armas que recojas del suelo.', needs: [GUN] },
-  { level: 3, title: 'Media parte en silencio', detail: 'Juega la primera mitad con el sonido del juego apagado.' },
+  { level: 3, title: 'Media parte en silencio', detail: 'Juega la primera mitad con el sonido del juego apagado.', needs: [SOUND] },
+  { level: 4, title: 'Partida en silencio', detail: 'Juega toda la partida con el sonido del juego apagado.', needs: [SOUND] },
   { level: 4, title: 'Cuchillo de pistolas', detail: 'Juega las dos rondas de pistola solo con el cuchillo.' },
 ];
 
@@ -105,18 +110,19 @@ function makeWeapon(data: ValorantData, level: Level, rng: Rng): Condition | nul
   };
 }
 
-const FAMILIES: { level: Level; category: string; title: string }[] = [
-  { level: 1, category: 'Sniper', title: 'Nada de francotiradores' },
-  { level: 1, category: 'Shotgun', title: 'Nada de escopetas' },
-  { level: 2, category: 'SMG', title: 'Nada de subfusiles' },
-  { level: 3, category: 'Rifle', title: 'Nada de rifles' },
+const FAMILIES: { level: Level; categories: string[]; title: string }[] = [
+  { level: 1, categories: ['Sniper'], title: 'Nada de francotiradores' },
+  { level: 1, categories: ['Shotgun'], title: 'Nada de escopetas' },
+  { level: 2, categories: ['SMG'], title: 'Nada de subfusiles' },
+  { level: 3, categories: ['Rifle'], title: 'Nada de rifles' },
+  { level: 4, categories: ['Rifle', 'SMG'], title: 'Ni rifles ni subfusiles' },
 ];
 
 function makeBan(data: ValorantData, level: Level, rng: Rng): Condition | null {
   const families = FAMILIES.filter((f) => f.level === level).map((f): Condition => ({
-    kind: 'banWeapon', level, icon: '', needs: [GUN], bans: [`cat:${f.category}`],
+    kind: 'banWeapon', level, icon: '', needs: [GUN], bans: f.categories.map((c) => `cat:${c}`),
     title: f.title,
-    detail: `No uses ${data.weapons.filter((w) => w.category === f.category).map((w) => w.name).join(', ')}.`,
+    detail: `No uses ${data.weapons.filter((w) => f.categories.includes(w.category)).map((w) => w.name).join(', ')}.`,
   }));
   const single = level !== 2 ? [] : data.weapons.filter((w) => w.category === 'Rifle' && w.cost >= 2900).map((w): Condition => ({
     kind: 'banWeapon', level, icon: photo(w), needs: [GUN], bans: [w.id],

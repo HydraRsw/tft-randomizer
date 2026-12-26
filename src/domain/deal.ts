@@ -23,7 +23,7 @@ export const DEFAULTS: Options = {
 const WEIGHTS: Record<Mode, [number, number, number, number]> = {
   chill: [7, 3, 0, 0],
   normal: [2, 6, 3, 0],
-  caos: [0, 2, 6, 2],
+  caos: [0, 1, 5, 4],
 };
 
 export const POINTS: Record<Level, number> = { 1: 2, 2: 3, 3: 5, 4: 8 };

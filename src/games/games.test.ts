@@ -43,6 +43,24 @@ describe('reparto', () => {
       });
     }
   }
+  it('no obliga a activar un trait prohibido', () => {
+    const t = (n: string) => data.traits.find((x) => x.name === n)!;
+    const want = (n: string, k: number) => ({ kind: 'trait', level: 3, title: n, detail: '', icon: '', needs: [t(n).id], bans: [], counts: [k] }) as const;
+    const ban = (n: string) => ({ kind: 'banTrait', level: 2, title: `no ${n}`, detail: '', icon: '', needs: [], bans: [t(n).id] }) as const;
+    const c = (x: object) => x as import('../domain/types').Condition;
+    // Pentakill tiene 7 campeones y dos son Coloso, que se activa con 2.
+    expect(fits(tft, c(ban('Coloso')), [c(want('Pentakill', 7))])).toBe(false);
+    expect(fits(tft, c(ban('Coloso')), [c(want('Pentakill', 5))])).toBe(true);
+  });
+  it('caos es claramente más difícil que normal', () => {
+    for (const engine of [tft, valorant]) {
+      const mean = (mode: Mode) => {
+        const all = Array.from({ length: 150 }, (_, s) => dealAll(engine, { ...DEFAULTS, mode }, [{ pid: 'a' }], rngOf(s)).a.slice(1)).flat();
+        return all.reduce((n, x) => n + x.level, 0) / all.length;
+      };
+      expect(mean('caos')).toBeGreaterThan(mean('normal') + 0.9);
+    }
+  });
   it('nunca da un agente que el jugador no tiene', () => {
     const free = raw.agents.slice(0, 5).map((a) => a.id);
     const locked = raw.agents.slice(5).map((a) => a.id);

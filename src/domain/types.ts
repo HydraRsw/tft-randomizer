@@ -10,8 +10,8 @@ export type Kind =
 export interface Condition {
   kind: Kind;
   level: Level;
-  /** Umbral pedido, solo en `trait`. */
-  n?: number;
+  /** Cuántos campeones pide de cada trait de `needs` (solo en `trait` y `duo`). */
+  counts?: number[];
   title: string;
   detail: string;
   icon: string;
