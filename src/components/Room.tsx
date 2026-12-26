@@ -212,7 +212,7 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
               );
             })}
           </ul>
-          {game.id === 'valorant' && room.phase === 'lobby' && !!mine?.locked?.length && (
+          {game.id !== 'tft' && room.phase === 'lobby' && !!mine?.locked?.length && (
             <p className="muted">Marcaste {mine.locked.length} {mine.locked.length === 1 ? 'agente que no tienes' : 'agentes que no tienes'}.{' '}
               <button type="button" className="quiet" onClick={() => { me.locked = []; link.writePlayer({ ...mine, locked: [] }); }}>Borrar la lista</button>
             </p>

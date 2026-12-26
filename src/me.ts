@@ -22,7 +22,7 @@ export const me = {
   pid: id(),
   /** Nombre provisional para quien entra por un enlace sin haber escrito el suyo. */
   guest,
-  get game(): GameId { return get('tftr.game') === 'valorant' ? 'valorant' : 'tft'; },
+  get game(): GameId { const g = get('tftr.game'); return g === 'valorant' || g === 'swiftplay' ? g : 'tft'; },
   set game(v: GameId) { set('tftr.game', v); },
   /** Agentes de Valorant que este jugador dijo no tener. */
   get locked(): string[] { return (get(`tftr.locked${suffix}`) ?? '').split(',').filter(Boolean); },

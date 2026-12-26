@@ -1,7 +1,7 @@
 import type { Engine } from '../domain/deal';
 import type { GameId, Options } from '../domain/types';
 import { loadTft } from './tft';
-import { loadValorant } from './valorant';
+import { loadSwiftplay, loadValorant } from './valorant';
 
 type Toggle = 'distinct' | 'champions' | 'restrictions' | 'rules' | 'placement';
 
@@ -21,6 +21,23 @@ export interface Game {
   };
 }
 
+/** Swiftplay es Valorant a 5 rondas: cambia el sorteo, no la sala. */
+const VALORANT = {
+  toggles: {
+    distinct: ['Agentes distintos', 'Nadie recibe el mismo agente que otro.'],
+    champions: ['Armas', 'El arma que tienes que usar toda la partida.'],
+    restrictions: ['Prohibiciones', 'Armas, escudos o habilidades que no puedes usar.'],
+    rules: ['Objetivos y reglas', 'Bajas, plantes, habilidades de tu agente y formas raras de jugar.'],
+    placement: ['Sumar la victoria', 'Ganar la partida suma 5 puntos.'],
+  },
+  place: {
+    question: '¿Ganaste la partida?',
+    choices: [[1, 'Ganamos'], [2, 'Perdimos']],
+    points: (n) => (n === 1 ? 5 : 0),
+    text: (n) => (n === 1 ? 'ganó' : 'perdió'),
+  },
+} satisfies Pick<Game, 'toggles' | 'place'>;
+
 export const GAMES: Record<GameId, Game> = {
   tft: {
     id: 'tft', name: 'TFT', max: 8, load: loadTft,
@@ -39,21 +56,12 @@ export const GAMES: Record<GameId, Game> = {
     },
   },
   valorant: {
-    id: 'valorant', name: 'Valorant', max: 10, load: loadValorant,
+    ...VALORANT, id: 'valorant', name: 'Valorant', max: 10, load: loadValorant,
     note: 'Mejor en partidas normales o personalizadas: hay condiciones que en competitivo perjudican a tu equipo.',
-    toggles: {
-      distinct: ['Agentes distintos', 'Nadie recibe el mismo agente que otro.'],
-      champions: ['Armas', 'El arma que tienes que usar toda la partida.'],
-      restrictions: ['Prohibiciones', 'Armas, escudos o habilidades que no puedes usar.'],
-      rules: ['Objetivos y reglas', 'Bajas, plantes, habilidades de tu agente y formas raras de jugar.'],
-      placement: ['Sumar la victoria', 'Ganar la partida suma 5 puntos.'],
-    },
-    place: {
-      question: '¿Ganaste la partida?',
-      choices: [[1, 'Ganamos'], [2, 'Perdimos']],
-      points: (n) => (n === 1 ? 5 : 0),
-      text: (n) => (n === 1 ? 'ganó' : 'perdió'),
-    },
+  },
+  swiftplay: {
+    ...VALORANT, id: 'swiftplay', name: 'Swiftplay', max: 10, load: loadSwiftplay,
+    note: 'Valorant a 5 rondas: bajas, plantes y retos de agente ajustados a una partida corta.',
   },
 };
 

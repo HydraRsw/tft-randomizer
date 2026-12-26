@@ -6,7 +6,8 @@ import type { Mode, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES } from '.';
 import { tftEngine } from './tft';
 import { buildSet, type RawSet, type RawStats } from './tftData';
-import { valorantEngine, type ValorantData } from './valorant';
+import { swiftplayEngine, valorantEngine, type ValorantData } from './valorant';
+import { CHANGES, SWIFTPLAY } from './swiftplayTexts';
 import { GOALS, LIMITS, RULES, SKILLS } from './valorantTexts';
 
 const read = <T,>(f: string) => JSON.parse(readFileSync(`public/data/${f}`, 'utf8')) as T;
@@ -14,6 +15,7 @@ const data = buildSet(read<RawSet>('tft-static-es_mx.json'), read<RawStats>('mt-
 const tft = tftEngine(data);
 const raw = read<ValorantData>('valorant.json');
 const valorant = valorantEngine(raw);
+const swift = swiftplayEngine(raw);
 const rngOf = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 const pids = Array.from({ length: 8 }, (_, i) => ({ pid: `p${i}` }));
 
@@ -29,7 +31,7 @@ describe('datos', () => {
 });
 
 describe('reparto', () => {
-  for (const [name, engine, n] of [['tft', tft, 8], ['valorant', valorant, 10]] as const) {
+  for (const [name, engine, n] of [['tft', tft, 8], ['valorant', valorant, 10], ['swiftplay', swift, 10]] as const) {
     for (const mode of ['chill', 'normal', 'caos'] as Mode[]) {
       it(`${name} ${mode}: manos completas, sin contradicciones ni principales repetidas`, () => {
         const all = Array.from({ length: n }, (_, i) => ({ pid: `p${i}` }));
@@ -54,7 +56,7 @@ describe('reparto', () => {
     expect(fits(tft, c(ban('Coloso')), [c(want('Pentakill', 5))])).toBe(true);
   });
   it('caos es claramente más difícil que normal', () => {
-    for (const engine of [tft, valorant]) {
+    for (const engine of [tft, valorant, swift]) {
       const mean = (mode: Mode) => {
         const all = Array.from({ length: 150 }, (_, s) => dealAll(engine, { ...DEFAULTS, mode }, [{ pid: 'a' }], rngOf(s)).a.slice(1)).flat();
         return all.reduce((n, x) => n + x.level, 0) / all.length;
@@ -67,6 +69,13 @@ describe('reparto', () => {
     for (const a of raw.agents) expect(SKILLS.some((s) => s.agent === a.name), a.name).toBe(true);
     const titles = [...LIMITS, ...GOALS, ...RULES, ...SKILLS].map((x) => x.title);
     expect(new Set(titles).size).toBe(titles.length);
+  });
+  it('swiftplay: cada ajuste corresponde a un texto y nada pide más de 9 rondas', () => {
+    const base = [...LIMITS, ...GOALS, ...RULES, ...SKILLS].map((x) => x.title);
+    for (const t of Object.keys(CHANGES)) expect(base, t).toContain(t);
+    const all = [...SWIFTPLAY.limits, ...SWIFTPLAY.goals, ...SWIFTPLAY.rules, ...SWIFTPLAY.skills];
+    expect(new Set(all.map((x) => x.title)).size).toBe(all.length);
+    for (const x of all) for (const [, n] of x.detail.matchAll(/(\d+) rondas/g)) expect(Number(n), x.title).toBeLessThanOrEqual(5);
   });
   it('al cambiar de agente, lo que dependía de él también cambia', () => {
     let tied = 0;

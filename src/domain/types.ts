@@ -1,4 +1,4 @@
-export type GameId = 'tft' | 'valorant';
+export type GameId = 'tft' | 'valorant' | 'swiftplay';
 export type Level = 1 | 2 | 3 | 4;
 export type Mode = 'chill' | 'normal' | 'caos';
 

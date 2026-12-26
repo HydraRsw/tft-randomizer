@@ -6,7 +6,7 @@
   --l1: #cf9364; --l2: #b9ccd4; --l3: #f0b93c; --l4: #ff86c8;
   --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
-[data-game=valorant] { --gold: #ff6670; --glow: #ff8990; --on-gold: #2a0407; }
+[data-game=valorant], [data-game=swiftplay] { --gold: #ff6670; --glow: #ff8990; --on-gold: #2a0407; }
 * { box-sizing: border-box; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 400 16px/1.45 Barlow, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 h1, h2, h3, .bar-code strong, .results strong { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }

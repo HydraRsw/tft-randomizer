@@ -1,6 +1,7 @@
 import { pick, pickLevel, type Engine, type Rng } from '../domain/deal';
 import type { Condition, Kind, Level, Options } from '../domain/types';
-import { GOALS, GUN, LIMITS, RULES, SKILLS, type Text } from './valorantTexts';
+import { SWIFTPLAY } from './swiftplayTexts';
+import { GOALS, GUN, LIMITS, RULES, SKILLS, type SkillText, type Text } from './valorantTexts';
 
 export interface Agent { id: string; name: string; role: string }
 export interface Weapon { id: string; name: string; category: string; cost: number }
@@ -26,7 +27,9 @@ export function buildValorant(agents: RawAgent[], weapons: RawWeapon[]): Valoran
 }
 
 /** Más difícil cuanto más se aleja de los rifles que usa todo el mundo. */
-function weaponLevel(w: Weapon): Level {
+function weaponLevel(w: Weapon, swift: boolean): Level {
+  // En Swiftplay dan 4250 por ronda como mucho: para la Operator hay que ahorrar.
+  if (swift && w.cost > 4250) return 3;
   switch (w.category) {
     case 'Rifle': return w.cost >= 2900 ? 1 : 2;
     case 'SMG': return w.cost >= 1500 ? 2 : 3;
@@ -35,6 +38,9 @@ function weaponLevel(w: Weapon): Level {
     default: return 3;
   }
 }
+
+interface Texts { limits: Text[]; goals: Text[]; rules: Text[]; skills: SkillText[] }
+const STANDARD: Texts = { limits: LIMITS, goals: GOALS, rules: RULES, skills: SKILLS };
 
 const fromList = (kind: Kind, list: Text[], level: Level, rng: Rng): Condition | null => {
   const options = list.filter((x) => x.level === level);
@@ -50,11 +56,11 @@ function makeAgent(data: ValorantData, rng: Rng): Condition {
 }
 
 /** Condiciones del rol o del agente que ya salió en la mano. */
-function makeSkill(data: ValorantData, level: Level, hand: Condition[], rng: Rng): Condition | null {
+function makeSkill(data: ValorantData, skills: SkillText[], level: Level, hand: Condition[], rng: Rng): Condition | null {
   const id = hand.find((c) => c.kind === 'agent')?.needs[0];
   const agent = data.agents.find((a) => a.id === id);
   if (!agent) return null;
-  const options = SKILLS.filter((s) => s.level === level && (s.agent ? s.agent === agent.name : s.role === agent.role));
+  const options = skills.filter((s) => s.level === level && (s.agent ? s.agent === agent.name : s.role === agent.role));
   if (!options.length) return null;
   const { role, agent: only, ...text } = pick(options, rng);
   return {
@@ -63,8 +69,8 @@ function makeSkill(data: ValorantData, level: Level, hand: Condition[], rng: Rng
   };
 }
 
-function makeWeapon(data: ValorantData, level: Level, rng: Rng): Condition | null {
-  const options = data.weapons.filter((w) => weaponLevel(w) === level);
+function makeWeapon(data: ValorantData, swift: boolean, level: Level, rng: Rng): Condition | null {
+  const options = data.weapons.filter((w) => weaponLevel(w, swift) === level);
   if (!options.length) return null;
   const w = pick(options, rng);
   const side = w.category === 'Sidearm';
@@ -109,20 +115,20 @@ function kindsFor(slot: number, o: Options): Kind[] {
   return kinds.length ? kinds : ['goal'];
 }
 
-export const valorantEngine = (data: ValorantData): Engine => ({
-  label: 'de Valorant',
+const engineFor = (data: ValorantData, texts: Texts, swift: boolean): Engine => ({
+  label: swift ? 'de Swiftplay' : 'de Valorant',
   reel: data.agents.map((a) => a.name),
   draw(o, slot, hand, rng) {
     const kind = pick(kindsFor(slot, o), rng);
     const level = pickLevel(o.mode, rng);
     switch (kind) {
       case 'agent': return makeAgent(data, rng);
-      case 'weapon': return makeWeapon(data, level, rng);
+      case 'weapon': return makeWeapon(data, swift, level, rng);
       case 'banWeapon': return makeBan(data, level, rng);
-      case 'limit': return fromList('limit', LIMITS, level, rng);
-      case 'rule': return fromList('rule', RULES, level, rng);
-      case 'skill': return makeSkill(data, level, hand, rng);
-      default: return fromList('goal', GOALS, level, rng);
+      case 'limit': return fromList('limit', texts.limits, level, rng);
+      case 'rule': return fromList('rule', texts.rules, level, rng);
+      case 'skill': return makeSkill(data, texts.skills, level, hand, rng);
+      default: return fromList('goal', texts.goals, level, rng);
     }
   },
   clashes(all) {
@@ -130,6 +136,9 @@ export const valorantEngine = (data: ValorantData): Engine => ({
     return !!id && all.some((c) => c.agents && !c.agents.includes(id));
   },
 });
+
+export const valorantEngine = (data: ValorantData) => engineFor(data, STANDARD, false);
+export const swiftplayEngine = (data: ValorantData) => engineFor(data, SWIFTPLAY, true);
 
 /** valorant-api.com se actualiza con cada parche: agentes y armas nuevas aparecen solos. */
 async function live(): Promise<ValorantData> {
@@ -152,4 +161,12 @@ async function local(): Promise<ValorantData> {
   return res.json();
 }
 
-export const loadValorant = () => live().catch(local).then(valorantEngine);
+// Los dos modos comparten agentes y armas: se piden una sola vez.
+let data: Promise<ValorantData> | null = null;
+const load = () => {
+  data ??= live().catch(local).catch((e) => { data = null; throw e; });
+  return data;
+};
+
+export const loadValorant = () => load().then(valorantEngine);
+export const loadSwiftplay = () => load().then(swiftplayEngine);
