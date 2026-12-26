@@ -30,6 +30,8 @@ export class RoomLink {
   private timer = 0;
   private lastBeat = 0;
   private closed = false;
+  /** Hasta que pase un rato no se da por ausente a nadie. */
+  readonly since = Date.now();
 
   private constructor(private key: RoomKey, readonly pid: string) {}
 
@@ -56,7 +58,7 @@ export class RoomLink {
             for (const name of this.docs.keys()) this.repair(slot, name);
             this.emit();
           }, 1500);
-          this.beat(true);
+          this.beat(true, true);
         });
         this.emit();
       });
@@ -71,13 +73,13 @@ export class RoomLink {
   private wake = () => { if (!document.hidden) this.beat(true); };
 
   private async receive(slot: (typeof this.clients)[number], name: string, payload: Uint8Array) {
-    const data = await this.key.open<Doc & { beat?: string }>(payload);
+    const data = await this.key.open<Doc & { beat?: string; hello?: boolean }>(payload);
     if (!data || this.closed) return;
     if (name === 'beat') {
       const pid = String(data.beat);
-      const isNew = !this.seen[pid];
       this.seen[pid] = Date.now();
-      if (isNew && pid !== this.pid) this.beat(false);
+      // Quien llega saluda y los demás contestan, para saber al momento quién está.
+      if (data.hello && pid !== this.pid) this.beat(false);
       return this.emit();
     }
     if (typeof data.v !== 'number' || typeof data.by !== 'string') return;
@@ -102,11 +104,11 @@ export class RoomLink {
     } else slot.versions.delete(name);
   }
 
-  private beat(force: boolean) {
-    if (this.closed || (!force && Date.now() - this.lastBeat < 3000)) return;
+  private beat(force: boolean, hello = false) {
+    if (this.closed || (!force && Date.now() - this.lastBeat < 500)) return;
     this.lastBeat = Date.now();
     this.seen[this.pid] = Date.now();
-    void this.key.seal({ beat: this.pid }).then((body) => {
+    void this.key.seal({ beat: this.pid, hello }).then((body) => {
       for (const { client } of this.clients) if (client.connected) client.publish(this.topic('beat'), body as never, { qos: 0 });
     });
     this.emit();

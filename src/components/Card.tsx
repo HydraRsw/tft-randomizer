@@ -1,16 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { SetData } from '../data/set';
-import { POINTS } from '../domain/deal';
+import { POINTS, type Engine } from '../domain/deal';
 import type { Condition, Mark } from '../domain/types';
 
 export const LEVELS = { 1: 'Fácil', 2: 'Media', 3: 'Difícil', 4: 'Locura' } as const;
 
 function Glyph({ c }: { c: Condition }) {
   const [broken, setBroken] = useState(false);
-  const photo = c.kind === 'star' || c.kind === 'carry';
-  const text = c.kind === 'banCost' ? c.bans[0].slice(5) : c.kind === 'rule' ? '!' : c.title.replace(/^(Activa|Juega|Prohibido) (\d+ )?/, '')[0];
+  const shape = ['star', 'carry', 'agent'].includes(c.kind) ? 'photo' : ['weapon', 'banWeapon'].includes(c.kind) ? 'gun' : '';
+  const text = c.kind === 'banCost' ? c.bans[0].slice(5) : c.kind === 'goal' ? '★' : !c.icon ? '!' : c.title.replace(/^(Activa|Juega|Prohibido|Solo|Sin|Tu arma:) (\d+ )?/, '')[0];
   return (
-    <span className={`hex ${photo ? 'photo' : ''} ${c.bans.length ? 'ban' : ''}`} aria-hidden="true">
+    <span className={`hex ${shape} ${c.bans.length ? 'ban' : ''}`} aria-hidden="true">
       <span>{c.icon && !broken ? <img src={c.icon} alt="" onError={() => setBroken(true)} /> : <b>{text}</b>}</span>
     </span>
   );
@@ -19,11 +18,11 @@ function Glyph({ c }: { c: Condition }) {
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Pasa nombres de traits a toda velocidad antes de mostrar lo que tocó. */
-function useSpin(key: string, data: SetData | null, delay: number, spin: boolean) {
+function useSpin(key: string, engine: Engine | null, delay: number, spin: boolean) {
   const [text, setText] = useState<string | null>(null);
   useEffect(() => {
-    if (!spin || !data || calm()) { setText(null); return; }
-    const names = data.traits.map((t) => t.name);
+    if (!spin || !engine || calm()) { setText(null); return; }
+    const names = engine.reel;
     let i = Math.floor(Math.random() * names.length);
     setText(names[i]);
     const tick = setInterval(() => setText(names[++i % names.length]), 70);
@@ -34,10 +33,10 @@ function useSpin(key: string, data: SetData | null, delay: number, spin: boolean
   return text;
 }
 
-export function Card({ c, index, data, mark, spin = true, children }: {
-  c: Condition; index: number; data: SetData | null; mark?: Mark; spin?: boolean; children?: ReactNode;
+export function Card({ c, index, engine, mark, spin = true, children }: {
+  c: Condition; index: number; engine: Engine | null; mark?: Mark; spin?: boolean; children?: ReactNode;
 }) {
-  const rolling = useSpin(c.title, data, index * 380, spin);
+  const rolling = useSpin(c.title, engine, index * 380, spin);
   return (
     <article className={`card l${c.level} ${mark ?? ''} ${rolling ? 'rolling' : ''}`}>
       {rolling ? <span className="hex" aria-hidden="true"><span><b>?</b></span></span> : <Glyph c={c} />}

@@ -1,8 +1,9 @@
+import type { Level } from '../domain/types';
+
 /**
  * Datos del set actual. Los publica HydraRsw/lolbuilds en su GitHub Pages y se
  * renuevan cada 3 horas, así que al salir un set nuevo esta página cambia sola.
  */
-export type Level = 1 | 2 | 3 | 4;
 
 export interface Step { n: number; level: Level }
 export interface Champion { id: string; name: string; cost: number; icon: string; traits: string[] }

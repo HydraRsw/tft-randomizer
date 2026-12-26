@@ -1,7 +1,6 @@
 import { POINTS } from './deal';
+import type { Game } from '../games';
 import type { Condition, Mark, PlayerDoc, Result, RoomDoc } from './types';
-
-export const MAX_PLAYERS = 8;
 
 export interface Seat {
   pid: string;
@@ -26,12 +25,13 @@ export function seatOf(room: RoomDoc, p: PlayerDoc): Seat {
   };
 }
 
-export function score(seat: Seat, placement: boolean): Result {
+export function score(seat: Seat, placement: boolean, game: Game): Result {
   const done = seat.hand.filter((_, i) => seat.marks[i] === 'ok');
   const points = done.reduce((a, c) => a + POINTS[c.level], 0);
   return {
     pid: seat.pid, name: seat.name, done: done.length, total: seat.hand.length, place: seat.place,
-    points: points + (placement && seat.place ? 9 - seat.place : 0),
+    note: placement && seat.place ? game.place.text(seat.place) : '',
+    points: points + (placement && seat.place ? game.place.points(seat.place) : 0),
   };
 }
 

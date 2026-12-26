@@ -1,7 +1,10 @@
-import type { Level } from '../data/set';
-
-export type Kind = 'trait' | 'duo' | 'unique' | 'star' | 'carry' | 'banTrait' | 'banCost' | 'rule';
+export type GameId = 'tft' | 'valorant';
+export type Level = 1 | 2 | 3 | 4;
 export type Mode = 'chill' | 'normal' | 'caos';
+
+export type Kind =
+  | 'trait' | 'duo' | 'unique' | 'star' | 'carry' | 'banTrait' | 'banCost' | 'rule'
+  | 'agent' | 'weapon' | 'banWeapon' | 'limit' | 'goal';
 
 /** Va con el texto ya escrito: todos ven lo mismo aunque sus datos difieran. */
 export interface Condition {
@@ -12,7 +15,7 @@ export interface Condition {
   title: string;
   detail: string;
   icon: string;
-  /** Traits, campeones y costes que toca; sirve para no contradecirse. */
+  /** Lo que pide y lo que prohíbe; sirve para no repetirse ni contradecirse. */
   needs: string[];
   bans: string[];
 }
@@ -21,23 +24,26 @@ export interface Options {
   mode: Mode;
   count: number;
   rerolls: number;
-  /** Nadie comparte trait principal. */
+  /** Nadie comparte la condición principal (trait o agente). */
   distinct: boolean;
+  /** TFT: campeones. Valorant: armas. */
   champions: boolean;
   restrictions: boolean;
   rules: boolean;
-  /** Suma también el puesto en la partida. */
+  /** TFT: suma el puesto. Valorant: suma la victoria. */
   placement: boolean;
 }
 
 export type Mark = 'ok' | 'fail';
 
-export interface Result { pid: string; name: string; done: number; total: number; place: number | null; points: number }
+export interface Result { pid: string; name: string; done: number; total: number; place: number | null; note?: string; points: number }
 
 /** Documento de la sala: lo escribe el anfitrión. */
 export interface RoomDoc {
   v: number;
   by: string;
+  /** Las salas anteriores a Valorant no lo traen. */
+  game?: GameId;
   host: string;
   phase: 'lobby' | 'playing' | 'results';
   round: number;
@@ -58,7 +64,10 @@ export interface PlayerDoc {
   /** Ronda a la que pertenecen las marcas de abajo. */
   round: number;
   marks: Record<number, Mark>;
+  /** TFT: puesto. Valorant: 1 ganó, 2 perdió. */
   place: number | null;
   swaps: Record<number, Condition>;
   used: number;
+  /** Agentes que no tiene desbloqueados. */
+  locked?: string[];
 }
