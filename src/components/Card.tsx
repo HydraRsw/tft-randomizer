@@ -6,7 +6,7 @@ export const LEVELS = { 1: 'Fácil', 2: 'Media', 3: 'Difícil', 4: 'Locura' } as
 
 function Glyph({ c }: { c: Condition }) {
   const [broken, setBroken] = useState(false);
-  const shape = ['star', 'carry', 'agent'].includes(c.kind) ? 'photo' : ['weapon', 'banWeapon'].includes(c.kind) ? 'gun' : '';
+  const shape = ['star', 'carry', 'agent', 'skill'].includes(c.kind) ? 'photo' : ['weapon', 'banWeapon'].includes(c.kind) ? 'gun' : '';
   const text = c.kind === 'banCost' ? c.bans[0].slice(5) + (c.bans.length > 1 ? '+' : '') : c.kind === 'goal' ? '★' : !c.icon ? '!' : c.title.replace(/^(Activa|Juega|Prohibidos?|Solo|Sin|Tu arma:) (\d+ )?/, '')[0];
   return (
     <span className={`hex ${shape} ${c.bans.length ? 'ban' : ''}`} aria-hidden="true">

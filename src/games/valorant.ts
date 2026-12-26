@@ -1,5 +1,6 @@
 import { pick, pickLevel, type Engine, type Rng } from '../domain/deal';
 import type { Condition, Kind, Level, Options } from '../domain/types';
+import { GOALS, GUN, LIMITS, RULES, SKILLS, type Text } from './valorantTexts';
 
 export interface Agent { id: string; name: string; role: string }
 export interface Weapon { id: string; name: string; category: string; cost: number }
@@ -35,54 +36,6 @@ function weaponLevel(w: Weapon): Level {
   }
 }
 
-// Etiquetas compartidas: dos condiciones con la misma etiqueta no salen juntas.
-const GUN = 'g:arma', SHIELD = 'g:escudo', ABILITY = 'g:habilidad', KILLS = 'g:bajas', SPIKE = 'g:spike', FIRST = 'g:primera', SOUND = 'g:sonido', KNIFE = 'g:cuchillo', CLUTCH = 'g:clutch', MVP = 'g:mvp';
-
-type Text = { level: Level; title: string; detail: string; needs?: string[]; bans?: string[] };
-
-const LIMITS: Text[] = [
-  { level: 1, title: 'Sin escudo pesado', detail: 'Como mucho, escudo ligero.', needs: [SHIELD] },
-  { level: 2, title: 'Sin escudos', detail: 'No compres ningún escudo en toda la partida.', needs: [SHIELD] },
-  { level: 2, title: 'Sin definitiva', detail: 'No uses tu definitiva en toda la partida.', needs: [ABILITY] },
-  { level: 3, title: 'Sin habilidades', detail: 'No uses ninguna habilidad, tampoco la definitiva.', needs: [ABILITY] },
-  { level: 3, title: 'Sin mira', detail: 'Nunca apuntes con la mira: dispara siempre desde la cadera.', bans: ['cat:Sniper'] },
-  { level: 4, title: 'Solo armas', detail: 'No compres escudos ni uses habilidades en toda la partida.', needs: [SHIELD, ABILITY] },
-];
-
-const GOALS: Text[] = [
-  { level: 1, title: '10 bajas', detail: 'Termina la partida con 10 bajas o más.', needs: [KILLS] },
-  { level: 1, title: '5 asistencias', detail: 'Termina la partida con 5 asistencias o más.' },
-  { level: 1, title: 'Una primera baja', detail: 'Consigue la primera baja de una ronda.', needs: [FIRST] },
-  { level: 1, title: 'Planta la Spike', detail: 'Plántala al menos una vez.', needs: [SPIKE] },
-  { level: 2, title: '15 bajas', detail: 'Termina la partida con 15 bajas o más.', needs: [KILLS] },
-  { level: 2, title: 'Tres primeras bajas', detail: 'Consigue la primera baja en 3 rondas distintas.', needs: [FIRST] },
-  { level: 2, title: 'Planta 3 veces', detail: 'Planta la Spike en 3 rondas distintas.', needs: [SPIKE] },
-  { level: 2, title: 'Triple baja', detail: 'Elimina a 3 rivales en una misma ronda.' },
-  { level: 3, title: '20 bajas', detail: 'Termina la partida con 20 bajas o más.', needs: [KILLS] },
-  { level: 3, title: 'Baja con cuchillo', detail: 'Elimina a un rival con el cuchillo.', needs: [KNIFE] },
-  { level: 3, title: 'Gana un 1 contra 2', detail: 'Quédate solo contra 2 o más y gana la ronda.', needs: [CLUTCH] },
-  { level: 3, title: 'MVP de tu equipo', detail: 'Termina con la mejor puntuación de combate de tu equipo.', needs: [MVP] },
-  { level: 3, title: 'Planta 5 veces', detail: 'Planta la Spike en 5 rondas distintas.', needs: [SPIKE] },
-  { level: 4, title: 'Seis primeras bajas', detail: 'Consigue la primera baja en 6 rondas distintas.', needs: [FIRST] },
-  { level: 4, title: 'Gana un 1 contra 3', detail: 'Quédate solo contra 3 o más y gana la ronda.', needs: [CLUTCH] },
-  { level: 4, title: 'Tres bajas con cuchillo', detail: 'Elimina a 3 rivales con el cuchillo en la partida.', needs: [KNIFE] },
-  { level: 4, title: 'Ace', detail: 'Elimina a los 5 rivales en una misma ronda.' },
-  { level: 4, title: 'MVP de la partida', detail: 'Termina con la mejor puntuación de combate de los dos equipos.', needs: [MVP] },
-  { level: 4, title: '30 bajas', detail: 'Termina la partida con 30 bajas o más.', needs: [KILLS] },
-];
-
-const RULES: Text[] = [
-  { level: 1, title: 'Comentarista', detail: 'Narra en voz alta todas tus bajas, como en un torneo.' },
-  { level: 1, title: 'Buen compañero', detail: 'Cómprale un arma a alguien de tu equipo al menos 3 veces.' },
-  { level: 2, title: 'Recarga compulsiva', detail: 'Recarga justo después de cada baja, pase lo que pase.' },
-  { level: 2, title: 'Rodillas malas', detail: 'No te agaches en toda la partida.' },
-  { level: 2, title: 'Primero en entrar', detail: 'En ataque, entra siempre antes que tu equipo al sitio.' },
-  { level: 3, title: 'De segunda mano', detail: 'Desde la ronda 3, usa solo armas que recojas del suelo.', needs: [GUN] },
-  { level: 3, title: 'Media parte en silencio', detail: 'Juega la primera mitad con el sonido del juego apagado.', needs: [SOUND] },
-  { level: 4, title: 'Partida en silencio', detail: 'Juega toda la partida con el sonido del juego apagado.', needs: [SOUND] },
-  { level: 4, title: 'Cuchillo de pistolas', detail: 'Juega las dos rondas de pistola solo con el cuchillo.' },
-];
-
 const fromList = (kind: Kind, list: Text[], level: Level, rng: Rng): Condition | null => {
   const options = list.filter((x) => x.level === level);
   return options.length ? { kind, icon: '', needs: [], bans: [], ...pick(options, rng) } : null;
@@ -93,6 +46,20 @@ function makeAgent(data: ValorantData, rng: Rng): Condition {
   return {
     kind: 'agent', level: 1, icon: face(a), needs: [a.id], bans: [],
     title: `Juega ${a.name}`, detail: `${a.role}. Tienes que elegirlo en la selección de agentes.`,
+  };
+}
+
+/** Condiciones del rol o del agente que ya salió en la mano. */
+function makeSkill(data: ValorantData, level: Level, hand: Condition[], rng: Rng): Condition | null {
+  const id = hand.find((c) => c.kind === 'agent')?.needs[0];
+  const agent = data.agents.find((a) => a.id === id);
+  if (!agent) return null;
+  const options = SKILLS.filter((s) => s.level === level && (s.agent ? s.agent === agent.name : s.role === agent.role));
+  if (!options.length) return null;
+  const { role, agent: only, ...text } = pick(options, rng);
+  return {
+    kind: 'skill', icon: face(agent), needs: [], bans: [], ...text,
+    agents: data.agents.filter((a) => (only ? a.name === only : a.role === role)).map((a) => a.id),
   };
 }
 
@@ -136,7 +103,7 @@ function kindsFor(slot: number, o: Options): Kind[] {
   if (slot === 0) return ['agent'];
   const guns: Kind[] = o.champions ? ['weapon'] : [];
   const bans: Kind[] = o.restrictions ? ['banWeapon', 'limit'] : [];
-  const goals: Kind[] = o.rules ? ['goal', 'rule'] : [];
+  const goals: Kind[] = o.rules ? ['goal', 'rule', 'skill', 'skill'] : [];
   const kinds = slot === 1 ? guns : slot === 2 ? [...bans, ...goals] : [...guns, ...bans, ...goals];
   // Los objetivos nunca se agotan: cubren los huecos de lo que esté apagado.
   return kinds.length ? kinds : ['goal'];
@@ -145,7 +112,7 @@ function kindsFor(slot: number, o: Options): Kind[] {
 export const valorantEngine = (data: ValorantData): Engine => ({
   label: 'de Valorant',
   reel: data.agents.map((a) => a.name),
-  draw(o, slot, _hand, rng) {
+  draw(o, slot, hand, rng) {
     const kind = pick(kindsFor(slot, o), rng);
     const level = pickLevel(o.mode, rng);
     switch (kind) {
@@ -154,8 +121,13 @@ export const valorantEngine = (data: ValorantData): Engine => ({
       case 'banWeapon': return makeBan(data, level, rng);
       case 'limit': return fromList('limit', LIMITS, level, rng);
       case 'rule': return fromList('rule', RULES, level, rng);
+      case 'skill': return makeSkill(data, level, hand, rng);
       default: return fromList('goal', GOALS, level, rng);
     }
+  },
+  clashes(all) {
+    const id = all.find((c) => c.kind === 'agent')?.needs[0];
+    return !!id && all.some((c) => c.agents && !c.agents.includes(id));
   },
 });
 

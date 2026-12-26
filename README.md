@@ -28,7 +28,7 @@ En TFT, con «Sumar el puesto», el 1.º suma 8 y el 8.º suma 1. En Valorant, g
 
 Si una fuente no responde se usa la copia de `public/data` (se renueva con `npm run snapshot`).
 
-Las reglas y objetivos escritos a mano están en `src/games/tft.ts` y `src/games/valorant.ts`. Para añadir otro juego, crea su motor en `src/games` y regístralo en `src/games/index.ts`.
+Las reglas y objetivos escritos a mano están en `src/games/tft.ts` y `src/games/valorantTexts.ts`. Para añadir otro juego, crea su motor en `src/games` y regístralo en `src/games/index.ts`.
 
 ## Salas
 

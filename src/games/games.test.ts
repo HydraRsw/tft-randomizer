@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, dealAll, drawFor, fits } from '../domain/deal';
+import { DEFAULTS, dealAll, drawFor, fits, swapIn } from '../domain/deal';
 import { cleanCode, newCode, newer, score, seatOf } from '../domain/room';
 import type { Mode, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES } from '.';
 import { tftEngine } from './tft';
 import { buildSet, type RawSet, type RawStats } from './tftData';
 import { valorantEngine, type ValorantData } from './valorant';
+import { GOALS, LIMITS, RULES, SKILLS } from './valorantTexts';
 
 const read = <T,>(f: string) => JSON.parse(readFileSync(`public/data/${f}`, 'utf8')) as T;
 const data = buildSet(read<RawSet>('tft-static-es_mx.json'), read<RawStats>('mt-traits.json'));
@@ -60,6 +61,27 @@ describe('reparto', () => {
       };
       expect(mean('caos')).toBeGreaterThan(mean('normal') + 0.9);
     }
+  });
+  it('las condiciones de agente y rol existen y cubren a los 30', () => {
+    for (const s of SKILLS) expect(raw.agents.some((a) => (s.agent ? a.name === s.agent : a.role === s.role)), s.title).toBe(true);
+    for (const a of raw.agents) expect(SKILLS.some((s) => s.agent === a.name), a.name).toBe(true);
+    const titles = [...LIMITS, ...GOALS, ...RULES, ...SKILLS].map((x) => x.title);
+    expect(new Set(titles).size).toBe(titles.length);
+  });
+  it('al cambiar de agente, lo que dependía de él también cambia', () => {
+    let tied = 0;
+    for (let seed = 0; seed < 400; seed++) {
+      const rng = rngOf(seed);
+      const o = { ...DEFAULTS, count: 4 };
+      const hand = dealAll(valorant, o, [{ pid: 'a' }], rng).a;
+      const locked = raw.agents.map((a) => a.id).filter((id) => !['Jett', 'Sage', 'Sova', 'Brimstone'].includes(raw.agents.find((a) => a.id === id)!.name));
+      const out = swapIn(valorant, o, 0, hand, { taken: new Set(), locked, avoid: hand[0].title }, rng);
+      const next = hand.map((c, i) => out[i] ?? c);
+      if (Object.keys(out).length > 1) tied++;
+      expect(next[0].title).not.toBe(hand[0].title);
+      next.forEach((c, i) => expect(fits(valorant, c, next.filter((_, j) => j !== i)), JSON.stringify(next)).toBe(true));
+    }
+    expect(tied).toBeGreaterThan(10);
   });
   it('nunca da un agente que el jugador no tiene', () => {
     const free = raw.agents.slice(0, 5).map((a) => a.id);
