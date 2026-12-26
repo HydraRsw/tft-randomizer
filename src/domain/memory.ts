@@ -9,6 +9,8 @@ const KEEP = 400;
 /** Rasgos de una condición y cuánto se nota que se repitan (1 es lo que más). */
 function traits(c: Condition): [key: string, weight: number][] {
   const out: [string, number][] = [[`t:${c.title}`, 1]];
+  // Los imposibles rotan entre ellos, sin mirar lo que se repartió en las manos.
+  if (c.kind === 'global') return out;
   // «Judge: 4 bajas»: también cuenta el reto por sí solo, sin importar el número.
   const cut = c.title.indexOf(': ');
   if (cut > 0) out.push([`r:${c.title.slice(cut + 2).replace(/\d+/g, '#')}`, 2]);

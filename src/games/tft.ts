@@ -3,7 +3,7 @@ import type { Condition, Kind, Level, Options } from '../domain/types';
 import { loadSet, type Champion, type SetData, type Trait } from './tftData';
 
 // Dos condiciones con la misma etiqueta se pisan y no salen juntas.
-const TOP = 'g:puesto', XP = 'g:nivel', GOLD = 'g:oro', SHOP = 'g:tienda', AUGMENT = 'g:aumento';
+const TOP = 'g:puesto', XP = 'g:nivel', GOLD = 'g:oro', SHOP = 'g:tienda', AUGMENT = 'g:aumento', ITEMS = 'g:objetos', BARE = 'g:sin-objetos';
 
 const RULES: { level: Level; title: string; detail: string; needs?: string[] }[] = [
   { level: 1, title: 'Sin rerolls en la fase 2', detail: 'No actualices la tienda hasta que empiece la 3-1.', needs: [SHOP] },
@@ -18,7 +18,7 @@ const RULES: { level: Level; title: string; detail: string; needs?: string[] }[]
   { level: 3, title: 'Racha perdida', detail: 'Pierde todos los combates contra jugadores de la fase 2.' },
   { level: 3, title: 'Nivel congelado', detail: 'No pases de nivel 7 en toda la partida.', needs: [XP] },
   { level: 3, title: 'Todo a mano', detail: 'Nunca actualices la tienda pagando oro.', needs: [SHOP] },
-  { level: 3, title: 'Forja cerrada', detail: 'No completes ningún objeto antes de la 4-1.' },
+  { level: 3, title: 'Forja cerrada', detail: 'No completes ningún objeto antes de la 4-1.', needs: [BARE] },
   { level: 3, title: 'Banca corta', detail: 'Nunca tengas más de 3 campeones en la banca.' },
   { level: 3, title: 'Top 4 obligatorio', detail: 'Termina entre los 4 primeros.', needs: [TOP] },
   { level: 4, title: 'Sin ahorros', detail: 'Empieza cada ronda con menos de 10 de oro desde la 3-1.', needs: [GOLD] },
@@ -28,6 +28,25 @@ const RULES: { level: Level; title: string; detail: string; needs?: string[] }[]
   { level: 4, title: 'Al borde', detail: 'Baja de 20 de vida y aun así termina entre los 4 primeros.', needs: [TOP] },
   { level: 4, title: 'Banca vacía', detail: 'Empieza cada combate sin campeones en la banca desde la 3-1.' },
 ];
+
+const GLOBALS: Condition[] = ([
+  ['Coste 5 a 3 estrellas', 'Pon un campeón de coste 5 a 3 estrellas en tu tablero.', ['cost:5']],
+  ['Dos de coste 4 a 3 estrellas', 'Ten a la vez 2 campeones de coste 4 a 3 estrellas.', ['cost:4']],
+  ['Invicto', 'Queda primero sin perder ningún combate contra otro jugador.', [TOP]],
+  ['Intocable', 'Queda primero con 90 de vida o más.', [TOP]],
+  ['A puño limpio', 'Queda primero sin equipar ningún objeto en toda la partida.', [TOP, BARE], [ITEMS]],
+  ['Todos a 3 estrellas', 'Termina con 7 campeones o más a 3 estrellas.', []],
+  ['Nivel 10 exprés', 'Llega a nivel 10 antes de la 5-5.', [], [XP]],
+  ['Prismático y campeón', 'Activa un atributo en su nivel prismático y queda primero.', [TOP]],
+  ['Coleccionista', 'Termina con 12 atributos activos a la vez.', []],
+  ['Quince seguidas', 'Gana 15 combates seguidos.', []],
+  ['Millonario', 'Queda primero con 100 de oro guardados.', [TOP, GOLD]],
+  ['Sin tocar la tienda', 'Queda primero sin pagar ni una actualización de la tienda.', [TOP, SHOP]],
+  ['Resurrección', 'Baja a 5 de vida o menos y aun así queda primero.', [TOP]],
+  ['El pequeño gigante', 'Queda primero y que quien más daño haga en tu equipo sea un campeón de coste 1.', [TOP, 'cost:1']],
+] as [string, string, string[], string[]?][]).map(([title, detail, needs, bans = []]) => ({
+  kind: 'global', level: 5, icon: '', title, detail, needs, bans,
+}));
 
 const cost = (n: number) => `cost:${n}`;
 const label = (t: Trait, n: number) => (t.stars ? `${t.name} de ${n} estrellas` : `${n} ${t.name}`);
@@ -140,7 +159,7 @@ function makeCarry(data: SetData, level: Level, hand: Condition[], rng: Rng): Co
   if (!c) return null;
   const top = level === 4 && c.cost <= 2;
   return {
-    kind: 'carry', level, icon: c.icon, needs: [c.id, cost(c.cost), ...(top ? [TOP] : [])], bans: [],
+    kind: 'carry', level, icon: c.icon, needs: [c.id, cost(c.cost), ITEMS, ...(top ? [TOP] : [])], bans: [],
     title: `${c.name} con 3 objetos${top ? ' y top 4' : ''}`,
     detail: `Coste ${c.cost}. ${top ? 'Termina entre los 4 primeros' : 'Termina la partida'} con 3 objetos completos encima.`,
   };
@@ -238,7 +257,7 @@ function clashes(data: SetData, all: Condition[]): boolean {
     }
   }
   // Con pocos niveles no caben tableros grandes ni costes altos.
-  return all.some((x) => x.needs.includes(XP)) && all.some((x) => x.level >= 3 && x.kind !== 'rule' && !x.bans.length);
+  return all.some((x) => x.needs.includes(XP)) && all.some((x) => x.level >= 3 && x.kind !== 'rule' && x.kind !== 'global' && !x.bans.length);
 }
 
 function draw(data: SetData, o: Options, slot: number, level: Level, hand: Condition[], rng: Rng): Condition | null {
@@ -258,6 +277,7 @@ function draw(data: SetData, o: Options, slot: number, level: Level, hand: Condi
 
 export const tftEngine = (data: SetData): Engine => ({
   label: `del set ${data.set}`,
+  globals: GLOBALS,
   reel: data.traits.map((t) => t.name),
   draw: (o, slot, level, hand, rng) => draw(data, o, slot, level, hand, rng),
   clashes: (all) => clashes(data, all),

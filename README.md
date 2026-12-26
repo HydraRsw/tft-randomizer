@@ -17,6 +17,9 @@ Web para sortear qué tiene que jugar cada uno en Teamfight Tactics (hasta 8 ami
 | Media | 3 |
 | Difícil | 5 |
 | Locura | 8 |
+| Imposible | 15 |
+
+El reto imposible sale uno por ronda, es el mismo para todos y no gasta cambios. Se puede apagar en las reglas.
 
 En TFT, con «Sumar el puesto», el 1.º suma 8 y el 8.º suma 1. En Valorant, ganar suma 5. Las marcas son de confianza: el anfitrión puede corregirlas.
 

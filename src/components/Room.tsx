@@ -36,7 +36,9 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
   useEffect(() => {
     if (!playing || !firstTime(`${code}/${playing.round}`)) return;
     const memory = loadMemory(game.id);
-    Object.values(playing.hands).flat().forEach((c) => memory.add(c));
+    const dealt = Object.values(playing.hands).flat();
+    const shared = dealt.find((c) => c.kind === 'global');
+    [...(shared ? [shared] : []), ...dealt.filter((c) => c.kind !== 'global')].forEach((c) => memory.add(c));
     saveMemory(game.id, memory);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code, playing?.round]);
@@ -66,7 +68,8 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
   });
   const mains = (skip?: string) => new Set(seats.filter((s) => s.pid !== skip && s.hand[0]).map((s) => s.hand[0].needs[0]));
   const dealLate = (p: PlayerDoc) => engine && setRoom({
-    hands: { ...room.hands, [p.pid]: dealHand(engine, room.options, { taken: mains(), locked: p.locked, memory: loadMemory(game.id) }) },
+    hands: { ...room.hands, [p.pid]: dealHand(engine, room.options, { taken: mains(), locked: p.locked, memory: loadMemory(game.id) }, Math.random,
+      Object.values(room.hands).flat().find((c) => c.kind === 'global') ?? null) },
   });
   /** `missing`: no tiene ese agente. No gasta cambio y no le vuelve a salir. */
   const swap = (i: number, missing = false) => {
@@ -112,7 +115,7 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
   };
   const url = `${location.origin}${location.pathname}#${code}`;
 
-  const pending = seats.filter((s) => s.hand.length && (s.hand.some((_, i) => !s.marks[i]) || (room.options.placement && !s.place)));
+  const pending = seats.filter((s) => s.hand.length && (s.hand.some((c, i) => c.kind !== 'global' && !s.marks[i]) || (room.options.placement && !s.place)));
   const table = standings(room);
   const last = room.phase === 'results' ? room.history.at(-1) : undefined;
 
@@ -156,7 +159,7 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
               {mySeat.hand.map((c, i) => (
                 <Card key={`${room.round}-${i}`} c={c} index={i} engine={engine} mark={mySeat.marks[i]}>
                   <MarkButtons value={mySeat.marks[i]} onMark={(m) => mark(me.pid, i, m)} name={c.title} />
-                  {mySeat.used < room.options.rerolls && !mySeat.marks[i] && (
+                  {c.kind !== 'global' && mySeat.used < room.options.rerolls && !mySeat.marks[i] && (
                     <button type="button" className="swap" disabled={!engine} onClick={() => swap(i)}>Cambiar</button>
                   )}
                   {c.kind === 'agent' && !mySeat.marks[i] && (
@@ -175,7 +178,7 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
           <h1>{winners(last.results)}</h1>
           <ol className="results">
             {last.results.map((r) => (
-              <li key={r.pid}><b>{r.name}</b><span>{r.done} de {r.total} cumplidas{r.note ? `, ${r.note}` : ''}</span><strong>{r.points}</strong></li>
+              <li key={r.pid}><b>{r.name}</b><span>{r.done} de {r.total} cumplidas{r.bonus && ' y el reto imposible'}{r.note ? `, ${r.note}` : ''}</span><strong>{r.points}</strong></li>
             ))}
           </ol>
         </section>
@@ -314,7 +317,7 @@ function PlayerHand({ seat, game }: { seat: Seat; game: Game }) {
   if (!seat.hand.length) return <p className="muted">Entra en la siguiente ronda.</p>;
   return (
     <>
-      <ul className="minis">{seat.hand.map((c, i) => <MiniCard key={i} c={c} mark={seat.marks[i]} />)}</ul>
+      <ul className="minis">{seat.hand.map((c, i) => (c.kind !== 'global' || seat.marks[i] === 'ok') && <MiniCard key={i} c={c} mark={seat.marks[i]} />)}</ul>
       {seat.place && <p className="muted">Resultado: {game.place.text(seat.place)}</p>}
     </>
   );

@@ -3,7 +3,7 @@ import type { GameId, Options } from '../domain/types';
 import { loadTft } from './tft';
 import { loadSwiftplay, loadValorant } from './valorant';
 
-type Toggle = 'distinct' | 'champions' | 'restrictions' | 'rules' | 'placement';
+type Toggle = 'distinct' | 'champions' | 'restrictions' | 'rules' | 'placement' | 'global';
 
 export interface Game {
   id: GameId;
@@ -21,6 +21,8 @@ export interface Game {
   };
 }
 
+const GLOBAL: [string, string] = ['Reto imposible', 'Uno por ronda, el mismo para todos. Vale 15 puntos.'];
+
 /** Swiftplay es Valorant a 5 rondas: cambia el sorteo, no la sala. */
 const VALORANT = {
   toggles: {
@@ -29,6 +31,7 @@ const VALORANT = {
     restrictions: ['Prohibiciones', 'Armas, escudos o habilidades que no puedes usar.'],
     rules: ['Objetivos y reglas', 'Bajas, plantes, MVP y formas raras de jugar.'],
     placement: ['Sumar la victoria', 'Ganar la partida suma 5 puntos.'],
+    global: GLOBAL,
   },
   place: {
     question: '¿Ganaste la partida?',
@@ -47,6 +50,7 @@ export const GAMES: Record<GameId, Game> = {
       restrictions: ['Prohibiciones', 'Traits o costes que no puedes usar.'],
       rules: ['Reglas de partida', 'Oro, aumentos, niveles y posición.'],
       placement: ['Sumar el puesto', 'El 1.º suma 8 puntos y el 8.º suma 1.'],
+      global: GLOBAL,
     },
     place: {
       question: '¿En qué puesto quedaste?',
@@ -65,7 +69,7 @@ export const GAMES: Record<GameId, Game> = {
   },
 };
 
-export const TOGGLES: (Toggle & keyof Options)[] = ['distinct', 'champions', 'restrictions', 'rules', 'placement'];
+export const TOGGLES: (Toggle & keyof Options)[] = ['distinct', 'champions', 'restrictions', 'rules', 'placement', 'global'];
 
 const cache = new Map<GameId, Promise<Engine>>();
 export function loadGame(id: GameId): Promise<Engine> {

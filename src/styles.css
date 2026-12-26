@@ -3,7 +3,7 @@
   --bg: #0f1c22; --panel: #172a32; --raise: #21383f; --line: #35505a;
   --ink: #f2f0e8; --dim: #a9bcc0; --gold: #f0b93c; --on-gold: #221700;
   --ok: #63d69a; --bad: #ff8b7a;
-  --l1: #cf9364; --l2: #b9ccd4; --l3: #f0b93c; --l4: #ff86c8;
+  --l1: #cf9364; --l2: #b9ccd4; --l3: #f0b93c; --l4: #ff86c8; --l5: #b99bff;
   --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 [data-game=valorant], [data-game=swiftplay] { --gold: #ff6670; --glow: #ff8990; --on-gold: #2a0407; }
@@ -53,8 +53,8 @@ label { font-weight: 500; }
 .solo-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 .solo > button { justify-self: start; }
 
-.hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
-.l1 { --tier: var(--l1); } .l2 { --tier: var(--l2); } .l3 { --tier: var(--l3); } .l4 { --tier: var(--l4); }
+.hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.l1 { --tier: var(--l1); } .l2 { --tier: var(--l2); } .l3 { --tier: var(--l3); } .l4 { --tier: var(--l4); } .l5 { --tier: var(--l5); }
 .card { background: var(--panel); border-radius: 10px; padding: 18px; display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-content: start; }
 .card h3 { font-size: 1.55rem; min-height: 1.1em; }
 .card p { color: var(--dim); margin-top: 6px; }
@@ -62,6 +62,10 @@ label { font-weight: 500; }
 .card.rolling h3 { opacity: .6; white-space: nowrap; overflow: hidden; }
 .card.ok { box-shadow: inset 0 0 0 2px var(--ok); }
 .card.fail { box-shadow: inset 0 0 0 2px var(--bad); }
+.card.global { grid-column: 1 / -1; background: #251f42; }
+.card.global p { color: #cfc6ea; }
+.card.global .for-all { color: var(--l5); font-weight: 600; margin: 0 0 4px; }
+.card.global .tier { color: var(--l5); }
 .card-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-self: end; }
 .marks { display: flex; gap: 4px; }
 .marks button { padding-inline: 12px; }

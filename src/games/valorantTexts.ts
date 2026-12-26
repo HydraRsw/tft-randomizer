@@ -406,7 +406,7 @@ export const SKILLS: SkillText[] = [
   ...byAgent('Clove', [
     { level: 2, title: 'Sigo aquí', detail: 'Usa No Morí y consigue la baja o asistencia que te mantiene con vida.' },
     { level: 1, title: 'Humo del más allá', detail: 'Lanza un humo después de morir en 3 rondas.' },
-    { level: 4, title: 'Inmortal', detail: 'Usa No Morí y elimina a 2 rivales después, en la misma ronda.' },
+    { level: 4, title: 'Eterna', detail: 'Usa No Morí y elimina a 2 rivales después, en la misma ronda.' },
     { level: 4, title: 'Vida extra', detail: 'Revive con No Morí siendo el último vivo de tu equipo y gana la ronda.', needs: [CLUTCH] },
   ]),
   ...byAgent('Miks', [
@@ -415,4 +415,22 @@ export const SKILLS: SkillText[] = [
     { level: 4, title: 'A todo volumen', detail: 'Elimina a 2 rivales ralentizados por la misma Frecuencia Sísmica.' },
     { level: 4, title: 'Dúo de oro', detail: 'Entre tu compañero y tú, eliminen a 4 rivales con Armonía activa en una ronda.' },
   ]),
+];
+
+/** Casi imposibles. Sale uno por ronda y es el mismo para todos. */
+export const GLOBALS: Omit<Text, 'level'>[] = [
+  { title: 'Doble ace', detail: 'Haz 2 aces en la misma partida.', needs: [MULTI] },
+  { title: 'Ace perfecto', detail: 'Haz un ace sin perder ni un punto de vida en esa ronda.', needs: [MULTI] },
+  { title: 'Ace de pistolas', detail: 'Elimina a los 5 rivales en una ronda de pistolas.', needs: [PISTOL, MULTI] },
+  { title: 'Ace con la Classic', detail: 'Haz un ace usando solo la Classic.', needs: [MULTI] },
+  { title: 'Gana un 1 contra 5', detail: 'Quédate solo contra los 5 rivales y gana la ronda.', needs: [CLUTCH] },
+  { title: 'Leyenda del clutch', detail: 'Gana 3 rondas quedándote solo contra 3 rivales o más.', needs: [CLUTCH] },
+  { title: '45 bajas', detail: 'Termina la partida con 45 bajas o más.', needs: [KILLS] },
+  { title: 'Cirujano', detail: 'Consigue 25 bajas con disparo a la cabeza.', needs: [KILLS] },
+  { title: 'Marcador perfecto', detail: 'Gana la partida 13 a 0.' },
+  { title: 'Inmortal', detail: 'Termina la partida con 3 muertes o menos.', needs: [DEATHS] },
+  { title: 'Carnicero', detail: 'Elimina a 5 rivales con el cuchillo en la partida.', needs: [KNIFE] },
+  { title: 'Siempre el primero', detail: 'Consigue la primera baja en 12 rondas distintas.', needs: [FIRST] },
+  { title: 'Desactivado suicida', detail: 'Desactiva la Spike con 3 rivales vivos o más.', needs: [DEFUSE] },
+  { title: 'Ronda total', detail: 'En una misma ronda: consigue la primera baja, planta la Spike y elimina a 4 rivales.', needs: [SPIKE, FIRST, MULTI] },
 ];

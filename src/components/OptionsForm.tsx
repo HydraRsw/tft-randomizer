@@ -32,7 +32,7 @@ export function OptionsForm({ game, players, value, onChange, onGame }: {
       {choice('Cambios por jugador', value.rerolls, [[0, '0'], [1, '1'], [2, '2'], [3, '3']], 'rerolls')}
       {TOGGLES.map((key) => (
         <label key={key} className="toggle">
-          <input type="checkbox" checked={value[key]} disabled={!onChange} onChange={(e) => set({ [key]: e.target.checked })} />
+          <input type="checkbox" checked={value[key] !== false} disabled={!onChange} onChange={(e) => set({ [key]: e.target.checked })} />
           <span>{game.toggles[key][0]}<small>{game.toggles[key][1]}</small></span>
         </label>
       ))}

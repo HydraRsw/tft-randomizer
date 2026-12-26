@@ -2,12 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { POINTS, type Engine } from '../domain/deal';
 import type { Condition, Mark } from '../domain/types';
 
-export const LEVELS = { 1: 'Fácil', 2: 'Media', 3: 'Difícil', 4: 'Locura' } as const;
+export const LEVELS = { 1: 'Fácil', 2: 'Media', 3: 'Difícil', 4: 'Locura', 5: 'Imposible' } as const;
 
 function Glyph({ c }: { c: Condition }) {
   const [broken, setBroken] = useState(false);
   const shape = ['star', 'carry', 'agent'].includes(c.kind) ? 'photo' : ['weapon', 'banWeapon'].includes(c.kind) ? 'gun' : '';
-  const text = c.kind === 'banCost' ? c.bans[0].slice(5) + (c.bans.length > 1 ? '+' : '') : c.kind === 'goal' ? '★' : !c.icon ? '!' : c.title.replace(/^(Activa|Juega|Prohibidos?|Solo|Sin) (\d+ )?/, '')[0];
+  const text = c.kind === 'banCost' ? c.bans[0].slice(5) + (c.bans.length > 1 ? '+' : '') : c.kind === 'global' ? '15' : c.kind === 'goal' ? '★' : !c.icon ? '!' : c.title.replace(/^(Activa|Juega|Prohibidos?|Solo|Sin) (\d+ )?/, '')[0];
   return (
     <span className={`hex ${shape} ${c.bans.length ? 'ban' : ''}`} aria-hidden="true">
       <span>{c.icon && !broken ? <img src={c.icon} alt="" onError={() => setBroken(true)} /> : <b>{text}</b>}</span>
@@ -38,12 +38,13 @@ export function Card({ c, index, engine, mark, spin = true, children }: {
 }) {
   const rolling = useSpin(c.title, engine, index * 380, spin);
   return (
-    <article className={`card l${c.level} ${mark ?? ''} ${rolling ? 'rolling' : ''}`}>
+    <article className={`card l${c.level} ${c.kind === 'global' ? 'global' : ''} ${mark ?? ''} ${rolling ? 'rolling' : ''}`}>
       {rolling ? <span className="hex" aria-hidden="true"><span><b>?</b></span></span> : <Glyph c={c} />}
       <div className="card-text">
+        {c.kind === 'global' && <p className="for-all">Reto imposible para todos</p>}
         <h3>{rolling ?? c.title}</h3>
         <p>{rolling ? 'Sorteando…' : c.detail}</p>
-        <p className="tier">{LEVELS[c.level]}, {POINTS[c.level]} puntos</p>
+        <p className="tier">{c.kind === 'global' ? 'Opcional: nadie espera que lo logres. ' : `${LEVELS[c.level]}, `}{POINTS[c.level]} puntos</p>
       </div>
       {!rolling && children && <div className="card-actions">{children}</div>}
     </article>

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, dealAll, drawFor, fits } from '../domain/deal';
+import { DEFAULTS, POINTS, dealAll, drawFor, fits } from '../domain/deal';
 import { Memory } from '../domain/memory';
 import { cleanCode, newCode, newer, score, seatOf } from '../domain/room';
 import type { Mode, PlayerDoc, RoomDoc } from '../domain/types';
@@ -9,7 +9,7 @@ import { tftEngine } from './tft';
 import { buildSet, type RawSet, type RawStats } from './tftData';
 import { swiftplayEngine, valorantEngine, type ValorantData } from './valorant';
 import { CHANGES, SWIFTPLAY } from './swiftplayTexts';
-import { GOALS, LIMITS, RULES, SKILLS } from './valorantTexts';
+import { GLOBALS, GOALS, LIMITS, RULES, SKILLS } from './valorantTexts';
 import { challengesFor } from './weaponChallenges';
 
 const read = <T,>(f: string) => JSON.parse(readFileSync(`public/data/${f}`, 'utf8')) as T;
@@ -19,6 +19,8 @@ const raw = read<ValorantData>('valorant.json');
 const valorant = valorantEngine(raw);
 const swift = swiftplayEngine(raw);
 const rngOf = (seed: number) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+// Las pruebas de las manos van sin el reto global, que tiene las suyas.
+const BASE = { ...DEFAULTS, global: false };
 const pids = Array.from({ length: 8 }, (_, i) => ({ pid: `p${i}` }));
 
 describe('datos', () => {
@@ -28,7 +30,7 @@ describe('datos', () => {
   });
   it('funciona sin estadísticas', () => {
     const plain = buildSet(read<RawSet>('tft-static-es_mx.json'), null);
-    expect(() => dealAll(tftEngine(plain), DEFAULTS, pids, rngOf(1))).not.toThrow();
+    expect(() => dealAll(tftEngine(plain), BASE, pids, rngOf(1))).not.toThrow();
   });
 });
 
@@ -38,7 +40,7 @@ describe('reparto', () => {
       it(`${name} ${mode}: manos completas, sin contradicciones ni principales repetidas`, () => {
         const all = Array.from({ length: n }, (_, i) => ({ pid: `p${i}` }));
         for (let seed = 0; seed < 60; seed++) {
-          const hands = Object.values(dealAll(engine, { ...DEFAULTS, mode, count: 4 }, all, rngOf(seed)));
+          const hands = Object.values(dealAll(engine, { ...BASE, mode, count: 4 }, all, rngOf(seed)));
           expect(new Set(hands.map((h) => h[0].needs[0])).size).toBe(n);
           for (const h of hands) {
             expect(h).toHaveLength(4);
@@ -60,7 +62,7 @@ describe('reparto', () => {
   it('caos es claramente más difícil que normal', () => {
     for (const engine of [tft, valorant, swift]) {
       const mean = (mode: Mode) => {
-        const all = Array.from({ length: 150 }, (_, s) => dealAll(engine, { ...DEFAULTS, mode }, [{ pid: 'a' }], rngOf(s)).a.slice(1)).flat();
+        const all = Array.from({ length: 150 }, (_, s) => dealAll(engine, { ...BASE, mode }, [{ pid: 'a' }], rngOf(s)).a.slice(1)).flat();
         return all.reduce((n, x) => n + x.level, 0) / all.length;
       };
       expect(mean('caos')).toBeGreaterThan(mean('normal') + 0.9);
@@ -73,7 +75,7 @@ describe('reparto', () => {
     expect(new Set(titles).size).toBe(titles.length);
   });
   it('swiftplay: cada ajuste corresponde a un texto y nada pide más de 9 rondas', () => {
-    const base = [...LIMITS, ...GOALS, ...RULES, ...SKILLS].map((x) => x.title);
+    const base = [...LIMITS, ...GOALS, ...RULES, ...SKILLS, ...GLOBALS].map((x) => x.title);
     for (const t of Object.keys(CHANGES)) expect(base, t).toContain(t);
     const all = [...SWIFTPLAY.limits, ...SWIFTPLAY.goals, ...SWIFTPLAY.rules, ...SWIFTPLAY.skills];
     expect(new Set(all.map((x) => x.title)).size).toBe(all.length);
@@ -93,7 +95,7 @@ describe('reparto', () => {
   });
   it('no pide un reto con un arma prohibida', () => {
     for (let seed = 0; seed < 300; seed++) {
-      for (const h of [dealAll(valorant, { ...DEFAULTS, count: 4 }, [{ pid: 'a' }], rngOf(seed)).a]) {
+      for (const h of [dealAll(valorant, { ...BASE, count: 4 }, [{ pid: 'a' }], rngOf(seed)).a]) {
         const gun = h.find((c) => c.kind === 'weapon');
         const ban = h.find((c) => c.kind === 'banWeapon');
         if (gun && ban) expect(ban.bans.some((b) => gun.needs.includes(b))).toBe(false);
@@ -105,7 +107,7 @@ describe('reparto', () => {
       const levels = (mode: Mode) => {
         const n = [0, 0, 0, 0];
         const rng = rngOf(11);
-        for (let s = 0; s < 400; s++) dealAll(engine, { ...DEFAULTS, mode }, [{ pid: 'a' }], rng).a.forEach((c) => n[c.level - 1]++);
+        for (let s = 0; s < 400; s++) dealAll(engine, { ...BASE, mode }, [{ pid: 'a' }], rng).a.forEach((c) => n[c.level - 1]++);
         return n;
       };
       const caos = levels('caos');
@@ -122,7 +124,7 @@ describe('reparto', () => {
       const sound: number[] = [];
       for (let game = 0; game < 12; game++) {
         const five = Array.from({ length: 5 }, (_, i) => ({ pid: `p${i}` }));
-        const hands = Object.values(dealAll(valorant, { ...DEFAULTS, mode }, five, rng, memory));
+        const hands = Object.values(dealAll(valorant, { ...BASE, mode }, five, rng, memory));
         memory = new Memory(JSON.parse(JSON.stringify(memory))); // como al guardar y volver
         hands.forEach((h) => thirds.push(h[2].title));
         if (hands.flat().some((c) => c.needs.includes('g:sonido'))) sound.push(game);
@@ -132,44 +134,72 @@ describe('reparto', () => {
       for (let i = 1; i < sound.length; i++) expect(sound[i] - sound[i - 1]).toBeGreaterThan(2);
     }
   });
+  it('el reto imposible es el mismo para todos, va al final y nunca choca con la mano', () => {
+    for (const [engine, n] of [[tft, 8], [valorant, 10], [swift, 10]] as const) {
+      expect(new Set(engine.globals.map((g) => g.title)).size).toBe(engine.globals.length);
+      const all = Array.from({ length: n }, (_, i) => ({ pid: `p${i}` }));
+      for (const global of engine.globals) for (const mode of ['chill', 'normal', 'caos', 'infierno'] as Mode[]) {
+        const hands = Object.values(dealAll({ ...engine, globals: [global] }, { ...DEFAULTS, mode, count: 4 }, all, rngOf(5)));
+        for (const h of hands) {
+          expect(h).toHaveLength(5);
+          expect(h[4]).toBe(global);
+          h.forEach((c, i) => expect(fits(engine, c, h.filter((_, j) => j !== i)), JSON.stringify(h)).toBe(true));
+        }
+      }
+    }
+  });
+  it('los imposibles rotan: no se repite ninguno hasta que salen todos', () => {
+    for (const engine of [tft, valorant, swift]) {
+      const memory = new Memory();
+      const rng = rngOf(3);
+      const seen = Array.from({ length: engine.globals.length }, () => dealAll(engine, DEFAULTS, pids, rng, memory).p0.at(-1)!.title);
+      expect(new Set(seen).size).toBe(engine.globals.length);
+    }
+  });
   it('nunca da un agente que el jugador no tiene', () => {
     const free = raw.agents.slice(0, 5).map((a) => a.id);
     const locked = raw.agents.slice(5).map((a) => a.id);
     for (let seed = 0; seed < 50; seed++) {
-      expect(free).toContain(dealAll(valorant, DEFAULTS, [{ pid: 'a', locked }], rngOf(seed)).a[0].needs[0]);
+      expect(free).toContain(dealAll(valorant, BASE, [{ pid: 'a', locked }], rngOf(seed)).a[0].needs[0]);
     }
   });
   it('valorant reparte 4 condiciones aunque solo queden objetivos', () => {
-    const o = { ...DEFAULTS, count: 4, mode: 'caos' as Mode, champions: false, restrictions: false, rules: false };
+    const o = { ...BASE, count: 4, mode: 'caos' as Mode, champions: false, restrictions: false, rules: false };
     for (let seed = 0; seed < 50; seed++) expect(Object.values(dealAll(valorant, o, pids, rngOf(seed))).every((h) => h.length === 4)).toBe(true);
   });
   it('reparte aunque se apaguen todos los tipos extra', () => {
-    const o = { ...DEFAULTS, count: 4, champions: false, restrictions: false, rules: false };
+    const o = { ...BASE, count: 4, champions: false, restrictions: false, rules: false };
     const kinds = new Set(Object.values(dealAll(tft, o, pids, rngOf(3))).flat().map((c) => c.kind));
     expect([...kinds].every((k) => ['trait', 'duo', 'unique'].includes(k))).toBe(true);
   });
   it('un cambio nunca devuelve la misma condición', () => {
     const rng = rngOf(9);
-    const [hand] = Object.values(dealAll(tft, DEFAULTS, [{ pid: 'a' }], rng));
+    const [hand] = Object.values(dealAll(tft, BASE, [{ pid: 'a' }], rng));
     for (let i = 0; i < 100; i++) {
-      expect(drawFor(tft, DEFAULTS, 0, hand.slice(1), { taken: new Set(), avoid: hand[0].title }, rng).title).not.toBe(hand[0].title);
+      expect(drawFor(tft, BASE, 0, hand.slice(1), { taken: new Set(), avoid: hand[0].title }, rng).title).not.toBe(hand[0].title);
     }
   });
 });
 
 describe('sala', () => {
-  const hand = Object.values(dealAll(tft, DEFAULTS, [{ pid: 'a' }], rngOf(5)))[0];
+  const hand = Object.values(dealAll(tft, BASE, [{ pid: 'a' }], rngOf(5)))[0];
   const room = { round: 2, hands: { a: hand } } as unknown as RoomDoc;
   const player = { pid: 'a', name: 'A', round: 2, marks: { 0: 'ok', 1: 'fail' }, place: 1, swaps: {}, used: 1 } as unknown as PlayerDoc;
 
   it('puntúa lo cumplido más el puesto', () => {
-    const base = { 1: 2, 2: 3, 3: 5, 4: 8 }[hand[0].level];
+    const base = POINTS[hand[0].level];
     expect(score(seatOf(room, player), true, GAMES.tft)).toMatchObject({ done: 1, total: 3, points: base + 8 });
     expect(score(seatOf(room, player), false, GAMES.tft).points).toBe(base);
   });
   it('en valorant solo suma ganar', () => {
     const p = (place: number) => score(seatOf(room, { ...player, marks: {}, place }), true, GAMES.valorant).points;
     expect([p(1), p(2)]).toEqual([5, 0]);
+  });
+  it('el imposible suma 15 y no cuenta como condición normal', () => {
+    const h = [...hand, tft.globals[0]];
+    const r = { round: 2, hands: { a: h } } as unknown as RoomDoc;
+    const won = score(seatOf(r, { ...player, marks: { 3: 'ok' }, place: null }), true, GAMES.tft);
+    expect(won).toMatchObject({ points: 15, done: 0, total: 3, bonus: true });
   });
   it('ignora marcas de la ronda anterior', () => {
     expect(score(seatOf(room, { ...player, round: 1 }), true, GAMES.tft).points).toBe(0);

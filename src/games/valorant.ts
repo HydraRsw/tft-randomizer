@@ -1,7 +1,7 @@
 import { pick, type Engine, type Rng } from '../domain/deal';
 import type { Condition, Kind, Level, Options } from '../domain/types';
 import { SWIFTPLAY } from './swiftplayTexts';
-import { GOALS, GUN, LIMITS, RULES, SKILLS, WEAPON, type SkillText, type Text } from './valorantTexts';
+import { GLOBALS, GOALS, GUN, LIMITS, RULES, SKILLS, WEAPON, type SkillText, type Text } from './valorantTexts';
 import { challengesFor } from './weaponChallenges';
 
 export interface Agent { id: string; name: string; role: string }
@@ -27,8 +27,8 @@ export function buildValorant(agents: RawAgent[], weapons: RawWeapon[]): Valoran
   };
 }
 
-interface Texts { limits: Text[]; goals: Text[]; rules: Text[]; skills: SkillText[] }
-const STANDARD: Texts = { limits: LIMITS, goals: GOALS, rules: RULES, skills: SKILLS };
+interface Texts { limits: Text[]; goals: Text[]; rules: Text[]; skills: SkillText[]; globals: Omit<Text, 'level'>[] }
+const STANDARD: Texts = { limits: LIMITS, goals: GOALS, rules: RULES, skills: SKILLS, globals: GLOBALS };
 
 const fromList = (kind: Kind, list: Text[], level: Level, rng: Rng): Condition | null => {
   const options = list.filter((x) => x.level === level);
@@ -104,6 +104,7 @@ function kindsFor(slot: number, o: Options): Kind[] {
 
 const engineFor = (data: ValorantData, texts: Texts, swift: boolean): Engine => ({
   label: swift ? 'de Swiftplay' : 'de Valorant',
+  globals: texts.globals.map((t) => ({ kind: 'global', level: 5, icon: '', needs: [], bans: [], ...t })),
   reel: data.agents.map((a) => a.name),
   // En Caos manda la Locura.
   weights: { caos: [0, 0, 3, 7] },

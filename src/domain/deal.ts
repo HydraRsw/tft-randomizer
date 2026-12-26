@@ -1,5 +1,5 @@
 import { Memory } from './memory';
-import type { Condition, Level, Mode, Options } from './types';
+import type { Condition, Level, Mode, Options, Tier } from './types';
 
 export type Rng = () => number;
 type Weights = [number, number, number, number];
@@ -12,6 +12,8 @@ export interface Engine {
   reel: string[];
   /** Una propuesta para ese hueco, o null si no hay nada de esa dificultad. */
   draw(o: Options, slot: number, level: Level, hand: Condition[], rng: Rng): Condition | null;
+  /** Retos imposibles: sale uno por ronda, igual para todos. */
+  globals: Condition[];
   /** Reparto de dificultades propio, donde no valga el general. */
   weights?: Partial<Record<Mode, Weights>>;
   /** Incompatibilidades propias del juego. */
@@ -20,7 +22,7 @@ export interface Engine {
 
 export const DEFAULTS: Options = {
   mode: 'normal', count: 3, rerolls: 1, distinct: true,
-  champions: true, restrictions: true, rules: true, placement: true,
+  champions: true, restrictions: true, rules: true, placement: true, global: true,
 };
 
 /** Peso de cada dificultad (1 a 4) según el modo. */
@@ -31,7 +33,7 @@ const WEIGHTS: Record<Mode, Weights> = {
   infierno: [0, 0, 0, 1],
 };
 
-export const POINTS: Record<Level, number> = { 1: 2, 2: 3, 3: 5, 4: 8 };
+export const POINTS: Record<Tier, number> = { 1: 2, 2: 3, 3: 5, 4: 8, 5: 15 };
 
 export const pick = <T,>(xs: readonly T[], rng: Rng): T => xs[Math.floor(rng() * xs.length)];
 
@@ -91,18 +93,32 @@ export function drawFor(engine: Engine, o: Options, slot: number, others: Condit
   throw new Error('No hay condiciones posibles con esas opciones.');
 }
 
-export function dealHand(engine: Engine, o: Options, limits: Limits, rng: Rng = Math.random): Condition[] {
+/** El reto imposible de la ronda: el que lleve más tiempo sin salir. */
+export function drawGlobal(engine: Engine, rng: Rng = Math.random, memory = new Memory()): Condition {
+  const ages = engine.globals.map((c) => memory.age(c));
+  const best = Math.max(...ages);
+  const c = pick(engine.globals.filter((_, i) => ages[i] === best), rng);
+  memory.add(c);
+  return c;
+}
+
+/** Con reto global, este va siempre al final de la mano y no se contradice con el resto. */
+export function dealHand(
+  engine: Engine, o: Options, limits: Limits, rng: Rng = Math.random, global: Condition | null = null,
+): Condition[] {
+  const fixed = global ? [global] : [];
   const hand: Condition[] = [];
   for (let slot = 0; slot < o.count; slot++) {
-    hand.push(drawFor(engine, o, slot, hand, limits, rng));
+    hand.push(drawFor(engine, o, slot, [...fixed, ...hand], limits, rng));
     if (slot === 0) limits.taken.add(hand[0].needs[0]);
   }
-  return hand;
+  return [...hand, ...fixed];
 }
 
 export function dealAll(
   engine: Engine, o: Options, players: { pid: string; locked?: string[] }[], rng: Rng = Math.random, memory = new Memory(),
 ) {
   const taken = new Set<string>();
-  return Object.fromEntries(players.map((p) => [p.pid, dealHand(engine, o, { taken, locked: p.locked, memory }, rng)]));
+  const global = o.global === false ? null : drawGlobal(engine, rng, memory);
+  return Object.fromEntries(players.map((p) => [p.pid, dealHand(engine, o, { taken, locked: p.locked, memory }, rng, global)]));
 }

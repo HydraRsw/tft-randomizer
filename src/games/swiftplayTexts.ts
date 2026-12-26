@@ -1,4 +1,4 @@
-import { GOALS, LIMITS, RULES, SKILLS, type SkillText, type Text } from './valorantTexts';
+import { GLOBALS, GOALS, LIMITS, RULES, SKILLS, type SkillText, type Text } from './valorantTexts';
 
 /**
  * Swiftplay se gana a 5 rondas, con mitades de 4: hay entre 5 y 9 rondas.
@@ -94,9 +94,18 @@ export const CHANGES: Record<string, Partial<Text>> = {
   'Cosecha': { detail: 'Elimina a 2 rivales con Aniquilación en la partida.' },
   'Incendio mayor': { detail: 'Elimina a 2 rivales con La Incendiaria en la partida.' },
   'Tres milagros': { title: 'Dos milagros', detail: 'Resucita a 2 compañeros en la partida.' },
+  // Imposibles
+  'Doble ace': { title: 'Ace y casi otro', detail: 'Haz un ace y, en otra ronda, elimina a 4 rivales.' },
+  'Leyenda del clutch': { detail: 'Gana 2 rondas quedándote solo contra 3 rivales o más.' },
+  '45 bajas': { title: '20 bajas', detail: 'Termina la partida con 20 bajas o más.' },
+  'Cirujano': { detail: 'Consigue 11 bajas con disparo a la cabeza.' },
+  'Marcador perfecto': { detail: 'Gana la partida 5 a 0.' },
+  'Inmortal': { detail: 'Termina la partida sin morir ni una vez.' },
+  'Carnicero': { detail: 'Elimina a 3 rivales con el cuchillo en la partida.' },
+  'Siempre el primero': { detail: 'Consigue la primera baja en 5 rondas distintas.' },
 };
 
-const adapt = <T extends Text>(list: T[]): T[] => list.map((x) => ({ ...x, ...CHANGES[x.title] }));
+const adapt = <T extends { title: string }>(list: T[]): T[] => list.map((x) => ({ ...x, ...CHANGES[x.title] }));
 
 /** Solo tienen gracia en una partida corta. */
 const EXTRA_GOALS: Text[] = [
@@ -118,4 +127,5 @@ export const SWIFTPLAY = {
     { level: 1, title: 'Bolsillos vacíos', detail: 'Gasta todo lo que puedas en cada fase de compra: el dinero vuelve cada ronda.', needs: ['g:dinero'] },
   ] as Text[],
   skills: adapt<SkillText>(SKILLS),
+  globals: adapt(GLOBALS),
 };

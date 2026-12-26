@@ -1,15 +1,18 @@
 export type GameId = 'tft' | 'valorant' | 'swiftplay';
 export type Level = 1 | 2 | 3 | 4;
+/** Las dificultades más la del reto global. */
+export type Tier = Level | 5;
 export type Mode = 'chill' | 'normal' | 'caos' | 'infierno';
 
 export type Kind =
   | 'trait' | 'duo' | 'unique' | 'star' | 'carry' | 'banTrait' | 'banCost' | 'rule'
-  | 'agent' | 'weapon' | 'banWeapon' | 'limit' | 'goal';
+  | 'agent' | 'weapon' | 'banWeapon' | 'limit' | 'goal'
+  | 'global';
 
 /** Va con el texto ya escrito: todos ven lo mismo aunque sus datos difieran. */
 export interface Condition {
   kind: Kind;
-  level: Level;
+  level: Tier;
   /** Cuántos campeones pide de cada trait de `needs` (solo en `trait` y `duo`). */
   counts?: number[];
   title: string;
@@ -32,11 +35,13 @@ export interface Options {
   rules: boolean;
   /** TFT: suma el puesto. Valorant: suma la victoria. */
   placement: boolean;
+  /** Reto imposible, el mismo para todos. Las salas viejas no lo traen. */
+  global?: boolean;
 }
 
 export type Mark = 'ok' | 'fail';
 
-export interface Result { pid: string; name: string; done: number; total: number; place: number | null; note?: string; points: number }
+export interface Result { pid: string; name: string; done: number; total: number; place: number | null; note?: string; /** Cumplió el reto imposible. */ bonus?: boolean; points: number }
 
 /** Documento de la sala: lo escribe el anfitrión. */
 export interface RoomDoc {
