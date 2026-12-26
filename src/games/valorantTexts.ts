@@ -15,7 +15,7 @@ const SHIELD = 'g:escudo', ABILITY = 'g:habilidad', KILLS = 'g:bajas', ASSISTS =
   MULTI = 'g:multi', ALIVE = 'g:vivo', RATIO = 'g:diferencia', ENTRY = 'g:entrada', CROUCH = 'g:agacharse', WALK = 'g:paso',
   FLOOR = 'g:suelo', MOUSE = 'g:raton', PISTOL = 'g:pistolas',
   VOICE = 'g:voz', ORBS = 'g:orbes', JUMP = 'g:saltar', REVENGE = 'g:venganza', DEATHS = 'g:muertes', MONEY = 'g:dinero', RELOAD = 'g:recarga',
-  CROSSHAIR = 'g:reticula', SITE = 'g:sitio';
+  CROSSHAIR = 'g:reticula', SITE = 'g:sitio', SCREEN = 'g:pantalla';
 
 export const LIMITS: Text[] = [
   { level: 1, title: 'Sin escudo pesado', detail: 'Como mucho, escudo ligero.', needs: [SHIELD] },
@@ -35,6 +35,15 @@ export const LIMITS: Text[] = [
   { level: 2, title: 'Mudo', detail: 'No hables ni escribas en toda la partida: solo pings.', needs: [VOICE] },
   { level: 3, title: 'Presupuesto corto', detail: 'No gastes más de 2000 créditos por ronda.', needs: [MONEY], bans: ['g:arma-cara'] },
   { level: 3, title: 'Rondas impares', detail: 'Compra armas solo en las rondas impares.', needs: [MONEY] },
+  { level: 4, title: 'Compras contadas', detail: 'Compra armas solo en 5 rondas de toda la partida.', needs: [MONEY] },
+  { level: 4, title: 'De cristal', detail: 'No compres escudos ni te cures en toda la partida.', needs: [SHIELD] },
+  { level: 4, title: 'Un solo cargador', detail: 'Usa un solo cargador de tu arma principal por ronda. Después, pistola o cuchillo.', needs: [RELOAD] },
+  { level: 4, title: 'Mil créditos', detail: 'No gastes más de 1000 créditos por ronda.', needs: [MONEY], bans: ['g:arma-media'] },
+  { level: 4, title: 'Castigo', detail: 'Si mueres en una ronda, en la siguiente no puedes comprar nada.', needs: [MONEY] },
+  { level: 4, title: 'Media parte a pistola', detail: 'Juega toda la primera mitad solo con pistolas.', needs: [GUN] },
+  { level: 4, title: 'Espera tu turno', detail: 'No dispares en ninguna ronda hasta que dispare antes un compañero.', needs: [FIRST, ENTRY] },
+  { level: 4, title: 'Tieso y sin mira', detail: 'Nunca apuntes con la mira ni te agaches.', needs: [CROUCH], bans: ['cat:Sniper'] },
+  { level: 4, title: 'Sin red de seguridad', detail: 'No uses habilidades, no recojas orbes y no pidas armas a nadie.', needs: [ABILITY, ORBS] },
 ];
 
 export const GOALS: Text[] = [
@@ -91,6 +100,20 @@ export const GOALS: Text[] = [
   { level: 3, title: 'Imparables', detail: 'Gana con tu equipo 5 rondas seguidas.' },
   { level: 4, title: 'Jugador completo', detail: 'Termina con 20 bajas y 8 asistencias o más.', needs: [KILLS, ASSISTS] },
   { level: 4, title: 'Fantasma', detail: 'Gana 3 rondas en las que no pierdas vida y consigas una baja.' },
+  { level: 4, title: 'Dominio total', detail: 'Termina con 25 bajas o más y 12 muertes o menos.', needs: [KILLS, DEATHS] },
+  { level: 4, title: 'Casi inmortal', detail: 'Termina la partida con 7 muertes o menos.', needs: [DEATHS] },
+  { level: 4, title: 'Gana un 1 contra 4', detail: 'Quédate solo contra 4 o más y gana la ronda.', needs: [CLUTCH] },
+  { level: 4, title: 'El último disparo', detail: 'Consigue la última baja de la ronda en 6 rondas distintas.' },
+  { level: 4, title: 'Doble masacre', detail: 'Elimina a 4 rivales o más en 2 rondas distintas.', needs: [MULTI] },
+  { level: 4, title: 'Rey de las pistolas', detail: 'Elimina a 4 rivales en una ronda de pistolas.', needs: [PISTOL] },
+  { level: 4, title: 'Sangre fría', detail: 'Desactiva la Spike siendo el último vivo de tu equipo.', needs: [DEFUSE, CLUTCH] },
+  { level: 4, title: 'Todo o nada', detail: 'Planta la Spike siendo el último vivo de tu equipo y gana la ronda.', needs: [SPIKE, CLUTCH] },
+  { level: 4, title: 'Final de película', detail: 'Termina una ronda con una baja de cuchillo.', needs: [KNIFE] },
+  { level: 4, title: 'Socio del año', detail: 'Termina la partida con 16 asistencias o más.', needs: [ASSISTS] },
+  { level: 4, title: 'Máquina de dobles', detail: 'Elimina a 2 rivales o más en 8 rondas distintas.', needs: [MULTI] },
+  { level: 4, title: 'Nadie toca a los míos', detail: 'Venga a 2 compañeros en una misma ronda.', needs: [REVENGE] },
+  { level: 4, title: 'Fuerza aérea', detail: 'Elimina a 3 rivales mientras estás en el aire, en la partida.', needs: [JUMP] },
+  { level: 4, title: 'Rayos X', detail: 'Elimina a 3 rivales a través de paredes en la partida.' },
 ];
 
 export const RULES: Text[] = [
@@ -125,6 +148,18 @@ export const RULES: Text[] = [
   { level: 3, title: 'Ni un paso atrás', detail: 'En ataque, solo puedes avanzar: nunca retrocedas.', needs: [ENTRY] },
   { level: 4, title: 'Sin retícula', detail: 'Juega toda la partida con la retícula invisible.', needs: [CROSSHAIR] },
   { level: 4, title: 'Mundo al revés', detail: 'Juega la primera mitad con las teclas de izquierda y derecha invertidas.', needs: [MOUSE] },
+  { level: 4, title: 'Parpadeo', detail: 'Cierra los ojos 2 segundos cada vez que consigas una baja.' },
+  { level: 4, title: 'Partida de pie', detail: 'Juega toda la partida de pie.' },
+  { level: 4, title: 'Con una sola mano', detail: 'Juega 3 rondas usando solo la mano del ratón.', needs: [MOUSE] },
+  { level: 4, title: 'Ruleta de sensibilidad', detail: 'Cambia tu sensibilidad en cada ronda: la elige tu equipo.', needs: [MOUSE] },
+  { level: 4, title: 'Blanco y negro', detail: 'Juega toda la partida con la pantalla en blanco y negro.', needs: [SCREEN] },
+  { level: 4, title: 'Pixelado', detail: 'Juega la primera mitad con la resolución más baja que te deje el juego.', needs: [SCREEN] },
+  { level: 4, title: 'Carne de cañón', detail: 'Sé el primero de tu equipo en pelear en todas las rondas.', needs: [ENTRY] },
+  { level: 4, title: 'Lobo solitario', detail: 'No juegues nunca a la vista de un compañero.', needs: [ENTRY] },
+  { level: 4, title: 'Avisos en rima', detail: 'Da todos tus avisos por voz en rima.', needs: [VOICE] },
+  { level: 4, title: 'Concierto en vivo', detail: 'Canta en voz alta siempre que seas el último vivo de tu equipo.', needs: [VOICE] },
+  { level: 4, title: 'Cuchillo por delante', detail: 'No saques el arma en ninguna ronda hasta ver al primer rival.', needs: [KNIFE] },
+  { level: 4, title: 'El equipo manda', detail: 'Tu equipo elige tu arma en cada ronda, y no puedes negarte.', needs: [GUN] },
 ];
 
 const byRole = (role: string, list: Text[]): SkillText[] => list.map((x) => ({ ...x, role }));
@@ -139,6 +174,8 @@ export const SKILLS: SkillText[] = [
     { level: 1, title: 'Primer contacto', detail: 'Sé el primero de tu equipo en hacerle daño a un rival en 3 rondas.' },
     { level: 2, title: 'Cuenta pendiente', detail: 'Elimina al rival que te eliminó en la ronda anterior.', needs: [REVENGE] },
     { level: 3, title: 'Entrada con premio', detail: 'En ataque, entra primero al sitio y elimina a 2 rivales en esa ronda.', needs: [ENTRY, MULTI] },
+    { level: 4, title: 'Entrada suicida', detail: 'En ataque, entra primero al sitio y elimina a 3 rivales en esa ronda.', needs: [ENTRY, MULTI] },
+    { level: 4, title: 'Caza mayor', detail: 'Elimina al mejor jugador rival en 3 rondas seguidas.', needs: [REVENGE] },
   ]),
   ...byRole('Controlador', [
     { level: 1, title: 'Humo en cada ronda', detail: 'Lanza al menos un humo en todas las rondas en las que tengas uno.', needs: [ABILITY] },
@@ -148,6 +185,8 @@ export const SKILLS: SkillText[] = [
     { level: 1, title: 'Humo a pedido', detail: 'Pregunta a tu equipo dónde quiere el humo y lánzalo ahí en 3 rondas.', needs: [ABILITY, VOICE] },
     { level: 2, title: 'Plantado a cubierto', detail: 'Tapa con tu humo mientras un compañero planta, y ganen la ronda.', needs: [ABILITY] },
     { level: 3, title: 'Duelo entre humos', detail: 'Gana un 1 contra 1 usando un humo.', needs: [ABILITY, CLUTCH] },
+    { level: 4, title: 'Maestro del humo', detail: 'Elimina a 2 rivales a través de tus humos en una misma ronda.', needs: [ABILITY] },
+    { level: 4, title: 'Director de orquesta', detail: 'Gana 5 rondas seguidas lanzando humo en todas.', needs: [ABILITY] },
   ]),
   ...byRole('Iniciador', [
     { level: 1, title: 'Primero la habilidad', detail: 'En ataque, no entres al sitio sin usar antes una habilidad.', needs: [ABILITY] },
@@ -157,6 +196,8 @@ export const SKILLS: SkillText[] = [
     { level: 1, title: 'Informante', detail: 'Di por voz dónde está un rival gracias a tu habilidad en 3 rondas.', needs: [ABILITY, VOICE] },
     { level: 2, title: 'Yo la lanzo, yo remato', detail: 'Elimina tú a un rival afectado por una de tus habilidades.', needs: [ABILITY] },
     { level: 3, title: 'Doble servicio', detail: 'Consigue 2 asistencias y una baja en una misma ronda.', needs: [ASSISTS] },
+    { level: 4, title: 'Jugada perfecta', detail: 'Consigue 3 asistencias en una misma ronda.', needs: [ASSISTS] },
+    { level: 4, title: 'Combo mortal', detail: 'Elimina a 3 rivales afectados por tus habilidades en una misma ronda.', needs: [ABILITY, MULTI] },
   ]),
   ...byRole('Centinela', [
     { level: 1, title: 'Cuida la espalda', detail: 'En ataque, vigila el flanco de tu equipo en 4 rondas.', needs: [ENTRY] },
@@ -166,6 +207,8 @@ export const SKILLS: SkillText[] = [
     { level: 1, title: 'Casa segura', detail: 'Usa una habilidad para proteger tu sitio en cada ronda de defensa.', needs: [ABILITY, SITE] },
     { level: 2, title: 'Muro de contención', detail: 'Frena tú solo una entrada hasta que llegue tu equipo, y ganen la ronda.', needs: [SITE] },
     { level: 3, title: 'Retoma', detail: 'Recupera el sitio después de que planten, con 2 bajas tuyas o más.', needs: [MULTI, SITE] },
+    { level: 4, title: 'Nadie pasa', detail: 'Gana 4 rondas de defensa seguidas sin que planten en tu sitio.', needs: [SITE] },
+    { level: 4, title: 'Uno contra todos', detail: 'Frena tú solo una entrada de 3 rivales o más y sobrevive.', needs: [SITE] },
   ]),
 
   ...byAgent('Jett', [
@@ -173,92 +216,108 @@ export const SKILLS: SkillText[] = [
     { level: 3, title: 'Sin impulso', detail: 'No uses Impulso Ciclón en toda la partida.' },
     { level: 4, title: 'Cinco cuchillas', detail: 'Elimina a 3 rivales en una ronda con Tormenta de Cuchillas.' },
     { level: 1, title: 'Despegue', detail: 'Elimina a un rival justo después de usar Impulso Ciclón.' },
+    { level: 4, title: 'Sin tocar el suelo', detail: 'Elimina a 2 rivales en una ronda mientras estás en el aire.', needs: [JUMP] },
   ]),
   ...byAgent('Raze', [
     { level: 2, title: 'Baja con Tumbadivas', detail: 'Elimina a un rival con tu definitiva.' },
     { level: 3, title: 'Buen perro', detail: 'Elimina a un rival con Bumbot.' },
     { level: 4, title: 'Doble cohete', detail: 'Elimina a 2 rivales con un solo disparo de Tumbadivas.' },
     { level: 1, title: 'Saltos explosivos', detail: 'Impúlsate con Paquete Explosivo en 3 rondas.', needs: [JUMP] },
+    { level: 4, title: 'Todo explota', detail: 'Elimina a 2 rivales en la partida con dos explosivos distintos.' },
   ]),
   ...byAgent('Phoenix', [
     { level: 2, title: 'Segunda vida', detail: 'Elimina a un rival mientras Va de Fuego está activo.' },
     { level: 3, title: 'Baja quemada', detail: 'Elimina a un rival con el fuego de Manitas Calientes o Muro Abrasador.' },
     { level: 4, title: 'Ave fénix', detail: 'Elimina a 3 rivales en una ronda mientras Va de Fuego está activo.' },
     { level: 1, title: 'Calorcito', detail: 'Cúrate con tu propio fuego en 2 rondas.' },
+    { level: 4, title: 'Infierno personal', detail: 'Elimina a 3 rivales con tu fuego en la partida.' },
   ]),
   ...byAgent('Reyna', [
     { level: 2, title: 'La reina manda', detail: 'Elimina a 2 rivales en una ronda con La Emperatriz activa.' },
     { level: 3, title: 'Sin escapatoria', detail: 'No uses Desechar en toda la partida.' },
     { level: 4, title: 'Emperatriz absoluta', detail: 'Elimina a 4 rivales en una ronda con La Emperatriz activa.' },
     { level: 1, title: 'Buen provecho', detail: 'Cúrate con Devorar en 3 rondas.' },
+    { level: 4, title: 'Banquete', detail: 'Consume 4 Orbes de Alma en una misma ronda.' },
   ]),
   ...byAgent('Yoru', [
     { level: 2, title: 'Por la espalda', detail: 'Teletranspórtate con Infiltración y elimina a un rival justo después.' },
     { level: 3, title: 'Mordió el anzuelo', detail: 'Elimina a un rival que haya disparado a tu Engaño.' },
     { level: 4, title: 'Nunca estuve ahí', detail: 'Elimina a 2 rivales en una ronda después de salir de Cambio Dimensional.' },
     { level: 1, title: 'Señuelo', detail: 'Haz que un rival le dispare a tu Engaño.' },
+    { level: 4, title: 'Ahora me ves', detail: 'Elimina a 3 rivales en la partida justo después de teletransportarte.' },
   ]),
   ...byAgent('Neon', [
     { level: 2, title: 'Alto voltaje', detail: 'Elimina a un rival con Potencia Máxima.' },
     { level: 3, title: 'Baja en deslizamiento', detail: 'Elimina a un rival mientras te deslizas.' },
     { level: 4, title: 'Cortocircuito', detail: 'Elimina a 3 rivales en una ronda con Potencia Máxima.' },
     { level: 1, title: 'Sprint', detail: 'Llega al sitio con Velocidad Relámpago en 3 rondas.', needs: [WALK] },
+    { level: 4, title: 'Tormenta en movimiento', detail: 'Elimina a 3 rivales en la partida mientras te deslizas.' },
   ]),
   ...byAgent('Iso', [
     { level: 2, title: 'Duelo ganado', detail: 'Gana un duelo de Lista Negra.' },
     { level: 3, title: 'Doble duelo', detail: 'Gana 2 duelos de Lista Negra en la partida.' },
     { level: 4, title: 'Intocable', detail: 'Elimina a 3 rivales en una ronda sin perder vida, gracias a tus escudos.' },
     { level: 1, title: 'Escudo listo', detail: 'Bloquea un disparo con el escudo de Remate.' },
+    { level: 4, title: 'Verdugo', detail: 'Gana 3 duelos de Lista Negra en la partida.' },
   ]),
   ...byAgent('Waylay', [
     { level: 2, title: 'Ida y vuelta', detail: 'Elimina a un rival y vuelve a tu marcador con Refracción en 2 rondas.' },
     { level: 4, title: 'A la velocidad de la luz', detail: 'Elimina a 3 rivales en una ronda en la que uses Ilusión Convergente.' },
     { level: 1, title: 'Vuelvo enseguida', detail: 'Escapa de un duelo con Refracción.' },
+    { level: 4, title: 'Efecto rebote', detail: 'Elimina a un rival, vuelve con Refracción y elimina a otro en la misma ronda.' },
   ]),
   ...byAgent('Hush', [
     { level: 2, title: 'Pies en el aire', detail: 'Elimina a un rival levantado por Suspensión.' },
     { level: 3, title: 'Ven aquí', detail: 'Elimina a un rival atraído por Cinestesia.' },
     { level: 4, title: 'Gravedad cero', detail: 'Elimina a 2 rivales levantados por la misma Suspensión.' },
     { level: 1, title: 'A distancia', detail: 'Recoge un arma o la Spike con Telequinesis en 3 rondas.', needs: [FLOOR] },
+    { level: 4, title: 'Marionetista', detail: 'Elimina a 3 rivales atraídos por Cinestesia en la partida.' },
   ]),
 
   ...byAgent('Sova', [
     { level: 3, title: 'Cazador furtivo', detail: 'Elimina a un rival con Furia del Cazador.' },
     { level: 4, title: 'Flecha mortal', detail: 'Elimina a un rival con Proyectil Eléctrico.' },
     { level: 1, title: 'Flecha curiosa', detail: 'Revela a un rival con Proyectil Rastreador en 3 rondas.' },
+    { level: 4, title: 'Ojo de águila', detail: 'Elimina a 2 rivales con la misma Furia del Cazador.' },
   ]),
   ...byAgent('Fade', [
     { level: 2, title: 'Pesadilla', detail: 'Elimina a un rival inmovilizado por Capturar.' },
     { level: 2, title: 'Rastro de sangre', detail: 'Elimina a 3 rivales marcados con Rastro de Terror.' },
     { level: 4, title: 'Noche eterna', detail: 'Elimina a 3 rivales en una ronda en la que uses Anochecer.' },
     { level: 1, title: 'Ojos en el sitio', detail: 'Revela a un rival con Atormentar en 3 rondas.' },
+    { level: 4, title: 'Sin despertar', detail: 'Elimina a 2 rivales inmovilizados por el mismo Capturar.' },
   ]),
   ...byAgent('Breach', [
     { level: 2, title: 'Terremoto', detail: 'Elimina a un rival conmocionado por ti.' },
     { level: 3, title: 'Baja con Réplica', detail: 'Elimina a un rival con Réplica.' },
     { level: 4, title: 'Epicentro', detail: 'Elimina a 2 rivales conmocionados por el mismo Trueno Rodante.' },
     { level: 1, title: 'Toc, toc', detail: 'Ciega a un rival a través de un muro con Fulgor.' },
+    { level: 4, title: 'Réplica exacta', detail: 'Elimina a 3 rivales con Réplica en la partida.' },
   ]),
   ...byAgent('KAY/O', [
     { level: 2, title: 'Sin poderes', detail: 'Elimina a un rival suprimido por ti.' },
     { level: 3, title: 'Metralla', detail: 'Elimina a un rival con FRAG/mentación.' },
     { level: 4, title: 'Apagón', detail: 'Elimina a 3 rivales en una ronda con NULL/cmd activo.' },
     { level: 1, title: 'Silencio, por favor', detail: 'Suprime a un rival con Punto/CERO en 3 rondas.' },
+    { level: 4, title: 'Reinicio', detail: 'Haz que te reanimen durante NULL/cmd y ganen la ronda.' },
   ]),
   ...byAgent('Skye', [
     { level: 1, title: 'Doctora de campo', detail: 'Cura a tus compañeros con Regeneración en 4 rondas.' },
     { level: 2, title: 'Mira el pajarito', detail: 'Elimina a un rival cegado por Luz Guía.' },
     { level: 4, title: 'La manada', detail: 'Elimina a 3 rivales en una ronda en la que uses Buscadores.' },
+    { level: 4, title: 'Deslumbrante', detail: 'Elimina a 2 rivales cegados por la misma Luz Guía.' },
   ]),
   ...byAgent('Gekko', [
     { level: 1, title: 'Que lo haga Carnalito', detail: 'Planta o desactiva la Spike con Carnalito.', needs: [SPIKE] },
     { level: 2, title: 'Recicla', detail: 'Recupera 8 Glóbulos en la partida.' },
     { level: 4, title: 'Fiera suelta', detail: 'Elimina a 2 rivales detenidos por la misma Paliza.' },
+    { level: 4, title: 'Empleado del mes', detail: 'Planta o desactiva la Spike con Carnalito en 3 rondas.', needs: [SPIKE] },
   ]),
   ...byAgent('Tejo', [
     { level: 3, title: 'Desde el mapa', detail: 'Elimina a un rival con Misiles Crucero o Armagedón.' },
     { level: 4, title: 'Bombardeo', detail: 'Elimina a 2 rivales en una ronda con Misiles Crucero, Entrega Especial o Armagedón.' },
     { level: 1, title: 'Vuelo de reconocimiento', detail: 'Revela a un rival con Dron Furtivo en 2 rondas.' },
+    { level: 4, title: 'Doble impacto', detail: 'Elimina a un rival con Misiles Crucero y a otro con Armagedón en la partida.' },
   ]),
 
   ...byAgent('Sage', [
@@ -266,41 +325,48 @@ export const SKILLS: SkillText[] = [
     { level: 2, title: 'Primero los demás', detail: 'No uses Orbe Curativo sobre ti en toda la partida.' },
     { level: 3, title: 'Dos milagros', detail: 'Resucita a 2 compañeros en la partida.' },
     { level: 4, title: 'Milagro decisivo', detail: 'Resucita a alguien cuando tu equipo tenga menos vivos que el rival, y ganen la ronda.' },
+    { level: 4, title: 'Tres milagros', detail: 'Resucita a 3 compañeros en la partida.' },
   ]),
   ...byAgent('Killjoy', [
     { level: 2, title: 'Todos quietos', detail: 'Gana una ronda en la que uses Contención.' },
     { level: 3, title: 'Baja con Nanoplaga', detail: 'Elimina a un rival con Nanoplaga.' },
     { level: 4, title: 'Casa embrujada', detail: 'Elimina a 2 rivales en una ronda con Torreta, Alarmabot o Nanoplaga.' },
     { level: 1, title: 'Alarma', detail: 'Detecta a un rival con Alarmabot o Torreta en 3 rondas.' },
+    { level: 4, title: 'Ingeniera jefa', detail: 'Elimina a 3 rivales con Nanoplaga en la partida.' },
   ]),
   ...byAgent('Cypher', [
     { level: 2, title: 'Cayó en la trampa', detail: 'Elimina a un rival atrapado por Cable Trampa.' },
     { level: 2, title: 'Te estoy viendo', detail: 'Revela a un rival con el dardo de Cámara Espía en 3 rondas.' },
     { level: 4, title: 'Red de espías', detail: 'Elimina a 2 rivales atrapados por Cable Trampa en una misma ronda.' },
     { level: 1, title: 'Enjaulado', detail: 'Córtale el paso a un rival con Ciberjaula en 3 rondas.' },
+    { level: 4, title: 'Lo sé todo', detail: 'Gana 3 rondas en las que uses Asalto Neural.' },
   ]),
   ...byAgent('Chamber', [
     { level: 2, title: 'Pistola de lujo', detail: 'Elimina a 3 rivales con Cazador de Cabezas.' },
     { level: 3, title: 'Tiro de autor', detail: 'Elimina a 2 rivales en una ronda con Tour de Force.' },
     { level: 4, title: 'Colección privada', detail: 'Elimina a 3 rivales en una ronda con Tour de Force.' },
     { level: 1, title: 'Salida de emergencia', detail: 'Escapa de un duelo con Rendezvous.' },
+    { level: 4, title: 'Elegancia pura', detail: 'Elimina a 3 rivales en una ronda con Cazador de Cabezas.' },
   ]),
   ...byAgent('Deadlock', [
     { level: 2, title: 'En la red', detail: 'Elimina a un rival atrapado por GravNet.' },
     { level: 3, title: 'Capullo', detail: 'Elimina a un rival con Aniquilación.' },
     { level: 4, title: 'Telaraña', detail: 'Atrapa a un rival con Aniquilación y elimina a otros 2 en la misma ronda.' },
     { level: 1, title: 'Ruido sospechoso', detail: 'Detecta a un rival con Sensor Sónico en 2 rondas.' },
+    { level: 4, title: 'Cosecha', detail: 'Elimina a 3 rivales con Aniquilación en la partida.' },
   ]),
   ...byAgent('Vyse', [
     { level: 2, title: 'Rosa con espinas', detail: 'Elimina a un rival cegado por Rosa Metálica.' },
     { level: 3, title: 'Desarmados', detail: 'Elimina a 2 rivales afectados por Jardín Magnético.' },
     { level: 4, title: 'Jardín vacío', detail: 'Elimina a 3 rivales afectados por el mismo Jardín Magnético.' },
     { level: 1, title: 'Cerrado por obras', detail: 'Frena a un rival con Cortacaminos en 2 rondas.' },
+    { level: 4, title: 'Flor letal', detail: 'Elimina a 2 rivales cegados por la misma Rosa Metálica.' },
   ]),
   ...byAgent('Veto', [
     { level: 2, title: 'Evolucionado', detail: 'Elimina a 2 rivales en una ronda durante Evolución.' },
     { level: 4, title: 'Forma final', detail: 'Elimina a 3 rivales en una ronda durante Evolución.' },
     { level: 1, title: 'Antimisiles', detail: 'Destruye una habilidad enemiga con Interceptor en 2 rondas.' },
+    { level: 4, title: 'Zona muerta', detail: 'Destruye 3 habilidades enemigas con Interceptor en una misma ronda.' },
   ]),
 
   ...byAgent('Viper', [
@@ -308,38 +374,45 @@ export const SKILLS: SkillText[] = [
     { level: 3, title: 'Doble veneno', detail: 'Elimina a 2 rivales en una ronda dentro de Fosa Vipérea.' },
     { level: 4, title: 'Reina del veneno', detail: 'Elimina a 3 rivales en una ronda dentro de Fosa Vipérea.' },
     { level: 1, title: 'Siempre tóxica', detail: 'Usa Cortina Tóxica o Nube Venenosa en todas las rondas.' },
+    { level: 4, title: 'Picadura mortal', detail: 'Elimina a 2 rivales con Mordedura en la partida.' },
   ]),
   ...byAgent('Omen', [
     { level: 2, title: 'Aparición', detail: 'Teletranspórtate con Paso Encubierto y elimina a un rival justo después.' },
     { level: 3, title: 'Detrás de ti', detail: 'Elimina a un rival después de usar Desde las Sombras, en la misma ronda.' },
     { level: 4, title: 'Pesadilla doble', detail: 'Elimina a 2 rivales después de usar Desde las Sombras, en la misma ronda.' },
     { level: 1, title: 'Buenas noches', detail: 'Alcanza a un rival con Paranoia en 2 rondas.' },
+    { level: 4, title: 'Paranoia total', detail: 'Elimina a 2 rivales alcanzados por la misma Paranoia.' },
   ]),
   ...byAgent('Brimstone', [
     { level: 3, title: 'Láser del cielo', detail: 'Elimina a un rival con Ataque Orbital.' },
     { level: 3, title: 'A fuego lento', detail: 'Elimina a un rival con La Incendiaria.' },
     { level: 4, title: 'Castigo divino', detail: 'Elimina a 2 rivales con el mismo Ataque Orbital.' },
     { level: 1, title: 'Energizante', detail: 'Potencia a un compañero con Baliza Potenciadora en 3 rondas.' },
+    { level: 4, title: 'Incendio mayor', detail: 'Elimina a 3 rivales con La Incendiaria en la partida.' },
   ]),
   ...byAgent('Astra', [
     { level: 2, title: 'Estrella fugaz', detail: 'Elimina a un rival conmocionado por Pulso Estelar.' },
     { level: 3, title: 'Agujero negro', detail: 'Elimina a un rival atraído por Pozo Gravitacional.' },
     { level: 4, title: 'Constelación', detail: 'Elimina a 2 rivales atraídos por el mismo Pozo Gravitacional.' },
     { level: 1, title: 'Remolino', detail: 'Atrapa a un rival con Pozo Gravitacional en 2 rondas.' },
+    { level: 4, title: 'Alineación planetaria', detail: 'Elimina a 2 rivales conmocionados por el mismo Pulso Estelar.' },
   ]),
   ...byAgent('Harbor', [
     { level: 2, title: 'Contra la corriente', detail: 'Elimina a un rival ralentizado por Marea Alta.' },
     { level: 4, title: 'Marejada', detail: 'Elimina a 2 rivales ralentizados por el mismo Cataclismo.' },
     { level: 1, title: 'Bajo el agua', detail: 'Protege con Cúpula a quien planta o desactiva la Spike.' },
+    { level: 4, title: 'Tsunami', detail: 'Elimina a 3 rivales en una ronda en la que uses Cataclismo.' },
   ]),
   ...byAgent('Clove', [
     { level: 2, title: 'Sigo aquí', detail: 'Usa No Morí y consigue la baja o asistencia que te mantiene con vida.' },
     { level: 1, title: 'Humo del más allá', detail: 'Lanza un humo después de morir en 3 rondas.' },
     { level: 4, title: 'Inmortal', detail: 'Usa No Morí y elimina a 2 rivales después, en la misma ronda.' },
+    { level: 4, title: 'Vida extra', detail: 'Revive con No Morí siendo el último vivo de tu equipo y gana la ronda.', needs: [CLUTCH] },
   ]),
   ...byAgent('Miks', [
     { level: 1, title: 'Música que cura', detail: 'Cura a un compañero con Pulso M en 3 rondas.' },
     { level: 2, title: 'A dúo', detail: 'Elimina a un rival mientras Armonía está activa.' },
     { level: 4, title: 'A todo volumen', detail: 'Elimina a 2 rivales ralentizados por la misma Frecuencia Sísmica.' },
+    { level: 4, title: 'Dúo de oro', detail: 'Entre tu compañero y tú, eliminen a 4 rivales con Armonía activa en una ronda.' },
   ]),
 ];

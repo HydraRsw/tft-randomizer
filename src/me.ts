@@ -1,3 +1,4 @@
+import { Memory } from './domain/memory';
 import type { GameId } from './domain/types';
 
 /** Identidad de este navegador: permite recargar o volver sin perder el lugar. */
@@ -30,3 +31,19 @@ export const me = {
   get name() { return get(`tftr.name${suffix}`) ?? ''; },
   set name(v: string) { set(`tftr.name${suffix}`, v); },
 };
+
+/** Valorant y Swiftplay comparten recuerdo: sus retos se parecen. */
+const slotOf = (game: GameId) => `tftr.visto.${game === 'tft' ? 'tft' : 'valorant'}${suffix}`;
+
+export function loadMemory(game: GameId): Memory {
+  try { return new Memory(JSON.parse(get(slotOf(game)) ?? '[]')); } catch { return new Memory(); }
+}
+export const saveMemory = (game: GameId, memory: Memory) => set(slotOf(game), JSON.stringify(memory));
+
+/** Cierto la primera vez que se pregunta por una ronda: evita anotarla dos veces al recargar. */
+export function firstTime(round: string): boolean {
+  const key = `tftr.ronda${suffix}`;
+  if (get(key) === round) return false;
+  set(key, round);
+  return true;
+}

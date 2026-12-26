@@ -1,0 +1,50 @@
+import type { Condition } from './types';
+
+/** Etiquetas demasiado generales: compartirlas no hace que dos retos se parezcan. */
+const BROAD = new Set(['g:habilidad', 'g:reto-arma', 'g:arma-cara', 'g:arma-media', 'g:multi']);
+/** Familias que cansan enseguida: no vuelven hasta que haya pasado casi todo lo demás. */
+const TIRING = new Set(['g:sonido', 'g:paso', 'g:pantalla', 'g:raton', 'g:reticula']);
+const KEEP = 400;
+
+/** Rasgos de una condición y cuánto se nota que se repitan (1 es lo que más). */
+function traits(c: Condition): [key: string, weight: number][] {
+  const out: [string, number][] = [[`t:${c.title}`, 1]];
+  // «Judge: 4 bajas»: también cuenta el reto por sí solo, sin importar el número.
+  const cut = c.title.indexOf(': ');
+  if (cut > 0) out.push([`r:${c.title.slice(cut + 2).replace(/\d+/g, '#')}`, 2]);
+  for (const n of [...c.needs, ...c.bans]) {
+    if (n.startsWith('cost:') || n.startsWith('cat:') || BROAD.has(n)) continue;
+    // Misma familia (sonido, caminar, bajas…) o mismo agente, arma o trait.
+    out.push([n, TIRING.has(n) ? 1 : 3]);
+  }
+  return out;
+}
+
+/** Recuerda lo que ya salió para sacar siempre lo que lleva más tiempo sin salir. */
+export class Memory {
+  private last = new Map<string, number>();
+  private log: string[][] = [];
+  private n = 0;
+
+  constructor(log: string[][] = []) { log.slice(-KEEP).forEach((keys) => this.push(keys)); }
+
+  private push(keys: string[]) {
+    this.n++;
+    this.log.push(keys);
+    for (const k of keys) this.last.set(k, this.n);
+  }
+
+  add(c: Condition) { this.push(traits(c).map(([k]) => k)); }
+
+  /** Infinito si no se parece a nada que haya salido; 1 si acaba de salir. */
+  age(c: Condition): number {
+    let age = Infinity;
+    for (const [k, weight] of traits(c)) {
+      const at = this.last.get(k);
+      if (at) age = Math.min(age, (this.n - at + 1) * weight);
+    }
+    return age;
+  }
+
+  toJSON() { return this.log.slice(-KEEP); }
+}

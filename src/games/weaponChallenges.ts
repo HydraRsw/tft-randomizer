@@ -52,6 +52,12 @@ export function challengesFor(w: Weapon, swift: boolean): Challenge[] {
   add([1, 1, 2, 2][tier - 1], 'baja con la Spike plantada', `Elimina a un rival con ${w.name} después de que planten la Spike.`);
   add([2, 3, 3, 4][tier - 1], 'dos primeras bajas', `Consigue la primera baja en 2 rondas distintas con ${w.name}.`, 'g:primera');
 
+  add([3, 4, 4, 4][tier - 1], 'gana un 1 contra 2', `Quédate solo contra 2 o más y gana la ronda con ${w.name}.`, 'g:clutch');
+  add([3, 4, 4, 4][tier - 1], 'tres primeras bajas', `Consigue la primera baja en 3 rondas distintas con ${w.name}.`, 'g:primera');
+  add([3, 4, 4, 4][tier - 1], `${swift ? 2 : 3} venganzas`, `Venga con ${w.name} a un compañero en ${swift ? 2 : 3} rondas distintas.`, 'g:venganza');
+  add(4, 'ronda impecable', `Elimina a 3 rivales con ${w.name} en una ronda sin perder vida.`, 'g:multi');
+  if (tier < 4) add(4, 'ace', `Elimina a los 5 rivales con ${w.name} en una misma ronda.`, 'g:multi');
+
   switch (w.category) {
     case 'Rifle':
       if (['Vandal', 'Phantom', 'Bulldog'].includes(w.name)) {

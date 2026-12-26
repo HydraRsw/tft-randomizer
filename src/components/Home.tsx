@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Memory } from '../domain/memory';
 import { DEFAULTS, dealHand } from '../domain/deal';
 import { cleanCode } from '../domain/room';
 import type { Condition, GameId, Mode } from '../domain/types';
@@ -21,7 +22,8 @@ export function Home({ invite, busy, error, onCreate, onJoin }: {
   const [hand, setHand] = useState<Condition[]>([]);
   const [missing, setMissing] = useState('');
 
-  const roll = (m: Mode) => { setMode(m); setHand(engine ? dealHand(engine, { ...DEFAULTS, mode: m }, { taken: new Set(), locked: me.locked }) : []); };
+  const memory = useRef(new Memory());
+  const roll = (m: Mode) => { setMode(m); setHand(engine ? dealHand(engine, { ...DEFAULTS, mode: m }, { taken: new Set(), locked: me.locked, memory: memory.current }) : []); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { roll(mode); }, [engine]);
 

@@ -20,6 +20,10 @@ Web para sortear qué tiene que jugar cada uno en Teamfight Tactics (hasta 8 ami
 
 En TFT, con «Sumar el puesto», el 1.º suma 8 y el 8.º suma 1. En Valorant, ganar suma 5. Las marcas son de confianza: el anfitrión puede corregirlas.
 
+## Repeticiones
+
+Cada navegador recuerda las últimas 400 condiciones que vio salir (`src/domain/memory.ts`). Al repartir se elige la que lleva más tiempo sin salir, y también se separan las que se parecen: mismo agente, misma arma o misma familia, como las de jugar sin sonido. Las dificultades son Chill, Normal, Caos e Infierno (solo Locura).
+
 ## Datos
 
 **TFT.** Los traits, umbrales y campeones salen de [lolbuilds](https://github.com/HydraRsw/lolbuilds), que los renueva cada 3 horas. Cuando esos datos pasen a un set nuevo, esta web también. La dificultad de cada umbral se calcula con la frecuencia con que se alcanza en partidas reales.

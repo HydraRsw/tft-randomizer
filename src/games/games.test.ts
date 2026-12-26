@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, dealAll, drawFor, fits } from '../domain/deal';
+import { Memory } from '../domain/memory';
 import { cleanCode, newCode, newer, score, seatOf } from '../domain/room';
 import type { Mode, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES } from '.';
@@ -33,7 +34,7 @@ describe('datos', () => {
 
 describe('reparto', () => {
   for (const [name, engine, n] of [['tft', tft, 8], ['valorant', valorant, 10], ['swiftplay', swift, 10]] as const) {
-    for (const mode of ['chill', 'normal', 'caos'] as Mode[]) {
+    for (const mode of ['chill', 'normal', 'caos', 'infierno'] as Mode[]) {
       it(`${name} ${mode}: manos completas, sin contradicciones ni principales repetidas`, () => {
         const all = Array.from({ length: n }, (_, i) => ({ pid: `p${i}` }));
         for (let seed = 0; seed < 60; seed++) {
@@ -97,6 +98,38 @@ describe('reparto', () => {
         const ban = h.find((c) => c.kind === 'banWeapon');
         if (gun && ban) expect(ban.bans.some((b) => gun.needs.includes(b))).toBe(false);
       }
+    }
+  });
+  it('caos en valorant trae más Locura que Difícil, e infierno solo Locura', () => {
+    for (const engine of [valorant, swift]) {
+      const levels = (mode: Mode) => {
+        const n = [0, 0, 0, 0];
+        const rng = rngOf(11);
+        for (let s = 0; s < 400; s++) dealAll(engine, { ...DEFAULTS, mode }, [{ pid: 'a' }], rng).a.forEach((c) => n[c.level - 1]++);
+        return n;
+      };
+      const caos = levels('caos');
+      expect(caos[3]).toBeGreaterThan(caos[2] * 1.5);
+      expect(caos[0] + caos[1]).toBe(0);
+      expect(levels('infierno').slice(0, 3)).toEqual([0, 0, 0]);
+    }
+  });
+  it('con memoria no repite retos ni familias en partidas seguidas', () => {
+    for (const mode of ['caos', 'infierno'] as Mode[]) {
+      const rng = rngOf(7);
+      let memory = new Memory();
+      const thirds: string[] = [];
+      const sound: number[] = [];
+      for (let game = 0; game < 12; game++) {
+        const five = Array.from({ length: 5 }, (_, i) => ({ pid: `p${i}` }));
+        const hands = Object.values(dealAll(valorant, { ...DEFAULTS, mode }, five, rng, memory));
+        memory = new Memory(JSON.parse(JSON.stringify(memory))); // como al guardar y volver
+        hands.forEach((h) => thirds.push(h[2].title));
+        if (hands.flat().some((c) => c.needs.includes('g:sonido'))) sound.push(game);
+      }
+      // 6 partidas de 5 jugadores sin repetir ni una tercera condición.
+      expect(new Set(thirds.slice(0, 30)).size, mode).toBe(30);
+      for (let i = 1; i < sound.length; i++) expect(sound[i] - sound[i - 1]).toBeGreaterThan(2);
     }
   });
   it('nunca da un agente que el jugador no tiene', () => {

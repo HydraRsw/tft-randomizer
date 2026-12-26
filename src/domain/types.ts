@@ -1,6 +1,6 @@
 export type GameId = 'tft' | 'valorant' | 'swiftplay';
 export type Level = 1 | 2 | 3 | 4;
-export type Mode = 'chill' | 'normal' | 'caos';
+export type Mode = 'chill' | 'normal' | 'caos' | 'infierno';
 
 export type Kind =
   | 'trait' | 'duo' | 'unique' | 'star' | 'carry' | 'banTrait' | 'banCost' | 'rule'

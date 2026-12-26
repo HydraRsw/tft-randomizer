@@ -1,4 +1,4 @@
-import { pick, pickLevel, type Engine, type Rng } from '../domain/deal';
+import { pick, type Engine, type Rng } from '../domain/deal';
 import type { Condition, Kind, Level, Options } from '../domain/types';
 import { SWIFTPLAY } from './swiftplayTexts';
 import { GOALS, GUN, LIMITS, RULES, SKILLS, WEAPON, type SkillText, type Text } from './valorantTexts';
@@ -41,7 +41,7 @@ function makeAgent(data: ValorantData, skills: SkillText[], level: Level, rng: R
   const at = skills.filter((s) => s.level === level);
   const own = at.filter((s) => s.agent === a.name);
   const role = at.filter((s) => s.role === a.role);
-  const options = own.length && (!role.length || rng() < 0.75) ? own : role;
+  const options = own.length && (!role.length || rng() < 0.65) ? own : role;
   if (!options.length) return null;
   const s = pick(options, rng);
   return {
@@ -57,7 +57,7 @@ function makeWeapon(data: ValorantData, swift: boolean, level: Level, rng: Rng):
   const c = pick(options, rng);
   return {
     kind: 'weapon', level, icon: photo(w), bans: [],
-    needs: [w.id, WEAPON, `cat:${w.category}`, ...(w.cost > 2000 ? ['g:arma-cara'] : []), ...(c.needs ?? [])],
+    needs: [w.id, WEAPON, `cat:${w.category}`, ...(w.cost > 2000 ? ['g:arma-cara'] : []), ...(w.cost > 1000 ? ['g:arma-media'] : []), ...(c.needs ?? [])],
     title: `${w.name}: ${c.title}`, detail: c.detail,
   };
 }
@@ -68,6 +68,9 @@ const FAMILIES: { level: Level; categories: string[]; title: string }[] = [
   { level: 2, categories: ['SMG'], title: 'Nada de subfusiles' },
   { level: 3, categories: ['Rifle'], title: 'Nada de rifles' },
   { level: 4, categories: ['Rifle', 'SMG'], title: 'Ni rifles ni subfusiles' },
+  { level: 4, categories: ['Rifle', 'Sniper'], title: 'Ni rifles ni francotiradores' },
+  { level: 4, categories: ['Rifle', 'Heavy', 'Shotgun'], title: 'Solo subfusiles, francotiradores y pistolas' },
+  { level: 4, categories: ['Rifle', 'SMG', 'Sniper'], title: 'Solo escopetas, pesadas y pistolas' },
 ];
 
 function makeBan(data: ValorantData, level: Level, rng: Rng): Condition | null {
@@ -80,7 +83,12 @@ function makeBan(data: ValorantData, level: Level, rng: Rng): Condition | null {
     kind: 'banWeapon', level, icon: photo(w), needs: [GUN], bans: [w.id],
     title: `Sin ${w.name}`, detail: `No puedes comprar ni recoger ${w.name}.`,
   }));
-  const options = [...families, ...single];
+  const top = data.weapons.filter((w) => w.category === 'Rifle' && w.cost >= 2900);
+  const pair: Condition[] = level !== 3 ? [] : [{
+    kind: 'banWeapon', level, icon: '', needs: [GUN], bans: top.map((w) => w.id),
+    title: 'Nada de rifles caros', detail: `No uses ${top.map((w) => w.name).join(', ')}.`,
+  }];
+  const options = [...families, ...single, ...pair];
   return options.length ? pick(options, rng) : null;
 }
 
@@ -97,9 +105,10 @@ function kindsFor(slot: number, o: Options): Kind[] {
 const engineFor = (data: ValorantData, texts: Texts, swift: boolean): Engine => ({
   label: swift ? 'de Swiftplay' : 'de Valorant',
   reel: data.agents.map((a) => a.name),
-  draw(o, slot, _hand, rng) {
+  // En Caos manda la Locura.
+  weights: { caos: [0, 0, 3, 7] },
+  draw(o, slot, level, _hand, rng) {
     const kind = pick(kindsFor(slot, o), rng);
-    const level = pickLevel(o.mode, rng);
     switch (kind) {
       case 'agent': return makeAgent(data, texts.skills, level, rng);
       case 'weapon': return makeWeapon(data, swift, level, rng);

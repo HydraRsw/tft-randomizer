@@ -2,7 +2,7 @@ import type { GameId, Mode, Options } from '../domain/types';
 import { TOGGLES, type Game } from '../games';
 import { GamePicker } from './GamePicker';
 
-export const MODES: [Mode, string][] = [['chill', 'Chill'], ['normal', 'Normal'], ['caos', 'Caos']];
+export const MODES: [Mode, string][] = [['chill', 'Chill'], ['normal', 'Normal'], ['caos', 'Caos'], ['infierno', 'Infierno']];
 
 export function OptionsForm({ game, players, value, onChange, onGame }: {
   game: Game; players: number; value: Options; onChange: ((o: Options) => void) | null; onGame: (g: GameId) => void;

@@ -1,4 +1,4 @@
-import { pick, pickLevel, type Engine, type Rng } from '../domain/deal';
+import { pick, type Engine, type Rng } from '../domain/deal';
 import type { Condition, Kind, Level, Options } from '../domain/types';
 import { loadSet, type Champion, type SetData, type Trait } from './tftData';
 
@@ -241,9 +241,8 @@ function clashes(data: SetData, all: Condition[]): boolean {
   return all.some((x) => x.needs.includes(XP)) && all.some((x) => x.level >= 3 && x.kind !== 'rule' && !x.bans.length);
 }
 
-function draw(data: SetData, o: Options, slot: number, hand: Condition[], rng: Rng): Condition | null {
+function draw(data: SetData, o: Options, slot: number, level: Level, hand: Condition[], rng: Rng): Condition | null {
   const kind = pick(kindsFor(slot, o), rng);
-  const level = pickLevel(o.mode, rng);
   switch (kind) {
     case 'trait': return makeTrait(data, level, rng);
     case 'duo': return makeDuo(data, level, rng);
@@ -260,7 +259,7 @@ function draw(data: SetData, o: Options, slot: number, hand: Condition[], rng: R
 export const tftEngine = (data: SetData): Engine => ({
   label: `del set ${data.set}`,
   reel: data.traits.map((t) => t.name),
-  draw: (o, slot, hand, rng) => draw(data, o, slot, hand, rng),
+  draw: (o, slot, level, hand, rng) => draw(data, o, slot, level, hand, rng),
   clashes: (all) => clashes(data, all),
 });
 

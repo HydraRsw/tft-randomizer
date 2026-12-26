@@ -3,7 +3,7 @@ import { dealAll, dealHand, drawFor } from '../domain/deal';
 import { score, seatOf, standings, type Seat } from '../domain/room';
 import type { Mark, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES, type Game } from '../games';
-import { me } from '../me';
+import { firstTime, loadMemory, me, saveMemory } from '../me';
 import type { RoomLink, View } from '../net/room';
 import { useEngine } from '../useEngine';
 import { Card, MiniCard } from './Card';
@@ -31,6 +31,15 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
   const { engine, failed, retry } = useEngine(game.id);
   const kicked = room?.kicked.includes(me.pid) ?? false;
   useEffect(() => { if (kicked) onExit('El anfitrión te sacó de la sala.'); }, [kicked, onExit]);
+  // Todos anotan lo que sale en la sala, así la memoria sigue en otras partidas y con otro anfitrión.
+  const playing = room?.phase === 'playing' ? room : null;
+  useEffect(() => {
+    if (!playing || !firstTime(`${code}/${playing.round}`)) return;
+    const memory = loadMemory(game.id);
+    Object.values(playing.hands).flat().forEach((c) => memory.add(c));
+    saveMemory(game.id, memory);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, playing?.round]);
   if (!room) return null;
 
   const here = players.filter((p) => !p.left && !room.kicked.includes(p.pid)).slice(0, game.max);
@@ -53,11 +62,11 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
   };
 
   const deal = () => engine && setRoom({
-    phase: 'playing', round: room.round + 1, hands: dealAll(engine, room.options, here),
+    phase: 'playing', round: room.round + 1, hands: dealAll(engine, room.options, here, Math.random, loadMemory(game.id)),
   });
   const mains = (skip?: string) => new Set(seats.filter((s) => s.pid !== skip && s.hand[0]).map((s) => s.hand[0].needs[0]));
   const dealLate = (p: PlayerDoc) => engine && setRoom({
-    hands: { ...room.hands, [p.pid]: dealHand(engine, room.options, { taken: mains(), locked: p.locked }) },
+    hands: { ...room.hands, [p.pid]: dealHand(engine, room.options, { taken: mains(), locked: p.locked, memory: loadMemory(game.id) }) },
   });
   /** `missing`: no tiene ese agente. No gasta cambio y no le vuelve a salir. */
   const swap = (i: number, missing = false) => {
@@ -66,8 +75,10 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
     if (missing) me.locked = [...new Set([...me.locked, old.needs[0]])];
     // Cambiar de agente es cambiar de agente, no solo de reto.
     const skip = old.kind === 'agent' ? [...me.locked, old.needs[0]] : me.locked;
+    const memory = loadMemory(game.id);
     const next = drawFor(engine, room.options, i, mySeat.hand.filter((_, j) => j !== i),
-      { taken: mains(me.pid), locked: skip, avoid: old.title });
+      { taken: mains(me.pid), locked: skip, avoid: old.title, memory });
+    saveMemory(game.id, memory);
     setPlayer(me.pid, (p) => ({ swaps: { ...p.swaps, [i]: next }, used: p.used + (missing ? 0 : 1), locked: me.locked }));
   };
   const mark = (pid: string, i: number, m: Mark) => setPlayer(pid, (p) => {

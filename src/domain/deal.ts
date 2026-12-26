@@ -1,6 +1,8 @@
+import { Memory } from './memory';
 import type { Condition, Level, Mode, Options } from './types';
 
 export type Rng = () => number;
+type Weights = [number, number, number, number];
 
 /** Lo que cada juego aporta al sorteo. */
 export interface Engine {
@@ -9,7 +11,9 @@ export interface Engine {
   /** Nombres que pasan rodando durante el sorteo. */
   reel: string[];
   /** Una propuesta para ese hueco, o null si no hay nada de esa dificultad. */
-  draw(o: Options, slot: number, hand: Condition[], rng: Rng): Condition | null;
+  draw(o: Options, slot: number, level: Level, hand: Condition[], rng: Rng): Condition | null;
+  /** Reparto de dificultades propio, donde no valga el general. */
+  weights?: Partial<Record<Mode, Weights>>;
   /** Incompatibilidades propias del juego. */
   clashes?(all: Condition[]): boolean;
 }
@@ -20,18 +24,19 @@ export const DEFAULTS: Options = {
 };
 
 /** Peso de cada dificultad (1 a 4) según el modo. */
-const WEIGHTS: Record<Mode, [number, number, number, number]> = {
+const WEIGHTS: Record<Mode, Weights> = {
   chill: [7, 3, 0, 0],
   normal: [2, 6, 3, 0],
   caos: [0, 1, 5, 4],
+  infierno: [0, 0, 0, 1],
 };
 
 export const POINTS: Record<Level, number> = { 1: 2, 2: 3, 3: 5, 4: 8 };
 
 export const pick = <T,>(xs: readonly T[], rng: Rng): T => xs[Math.floor(rng() * xs.length)];
 
-export function pickLevel(mode: Mode, rng: Rng): Level {
-  const w = WEIGHTS[mode];
+function pickLevel(engine: Engine, mode: Mode, rng: Rng): Level {
+  const w = engine.weights?.[mode] ?? WEIGHTS[mode];
   let r = rng() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < 4; i++) if ((r -= w[i]) < 0) return (i + 1) as Level;
   return 2;
@@ -56,18 +61,31 @@ export interface Limits {
   locked?: readonly string[];
   /** Título que no debe volver a salir. */
   avoid?: string;
+  /** Lo que ya salió en esta y otras partidas. */
+  memory?: Memory;
 }
 
-/** Saca una condición nueva para un hueco. */
+/** Si el modo no deja salida, se relaja antes que repetir o contradecir. */
+const FALLBACK: Record<Mode, Mode[]> = { chill: ['normal'], normal: [], caos: ['normal'], infierno: ['caos', 'normal'] };
+
+/** Saca una condición para un hueco: de esa dificultad, la que lleve más tiempo sin salir. */
 export function drawFor(engine: Engine, o: Options, slot: number, others: Condition[], limits: Limits, rng: Rng = Math.random): Condition {
-  const { taken, locked = [], avoid = '' } = limits;
+  const { taken, locked = [], avoid = '', memory } = limits;
   let backup: Condition | null = null;
-  for (let i = 0; i < 800; i++) {
-    // Si el modo no deja salida, relaja la dificultad antes que repetir o contradecir.
-    const c = engine.draw(i < 500 ? o : { ...o, mode: 'normal' }, slot, others, rng);
-    if (!c || c.title === avoid || c.needs.some((n) => locked.includes(n)) || !fits(engine, c, others)) continue;
-    if (slot === 0 && o.distinct && taken.has(c.needs[0])) { backup ??= c; continue; }
-    return c;
+  for (const mode of [o.mode, ...FALLBACK[o.mode]]) {
+    for (let round = 0; round < 12; round++) {
+      const level = pickLevel(engine, mode, rng);
+      let best: Condition | null = null;
+      let bestAge = 0;
+      for (let i = 0; i < 80 && bestAge < Infinity; i++) {
+        const c = engine.draw(o, slot, level, others, rng);
+        if (!c || c.title === avoid || c.needs.some((n) => locked.includes(n)) || !fits(engine, c, others)) continue;
+        if (slot === 0 && o.distinct && taken.has(c.needs[0])) { backup ??= c; continue; }
+        const age = memory?.age(c) ?? Infinity;
+        if (age > bestAge) { best = c; bestAge = age; }
+      }
+      if (best) { memory?.add(best); return best; }
+    }
   }
   if (backup) return backup;
   throw new Error('No hay condiciones posibles con esas opciones.');
@@ -82,7 +100,9 @@ export function dealHand(engine: Engine, o: Options, limits: Limits, rng: Rng = 
   return hand;
 }
 
-export function dealAll(engine: Engine, o: Options, players: { pid: string; locked?: string[] }[], rng: Rng = Math.random) {
+export function dealAll(
+  engine: Engine, o: Options, players: { pid: string; locked?: string[] }[], rng: Rng = Math.random, memory = new Memory(),
+) {
   const taken = new Set<string>();
-  return Object.fromEntries(players.map((p) => [p.pid, dealHand(engine, o, { taken, locked: p.locked }, rng)]));
+  return Object.fromEntries(players.map((p) => [p.pid, dealHand(engine, o, { taken, locked: p.locked, memory }, rng)]));
 }
