@@ -1,0 +1,62 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import type { SetData } from '../data/set';
+import { POINTS } from '../domain/deal';
+import type { Condition, Mark } from '../domain/types';
+
+export const LEVELS = { 1: 'Fácil', 2: 'Media', 3: 'Difícil', 4: 'Locura' } as const;
+
+function Glyph({ c }: { c: Condition }) {
+  const [broken, setBroken] = useState(false);
+  const photo = c.kind === 'star' || c.kind === 'carry';
+  const text = c.kind === 'banCost' ? c.bans[0].slice(5) : c.kind === 'rule' ? '!' : c.title.replace(/^(Activa|Juega|Prohibido) (\d+ )?/, '')[0];
+  return (
+    <span className={`hex ${photo ? 'photo' : ''} ${c.bans.length ? 'ban' : ''}`} aria-hidden="true">
+      <span>{c.icon && !broken ? <img src={c.icon} alt="" onError={() => setBroken(true)} /> : <b>{text}</b>}</span>
+    </span>
+  );
+}
+
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Pasa nombres de traits a toda velocidad antes de mostrar lo que tocó. */
+function useSpin(key: string, data: SetData | null, delay: number, spin: boolean) {
+  const [text, setText] = useState<string | null>(null);
+  useEffect(() => {
+    if (!spin || !data || calm()) { setText(null); return; }
+    const names = data.traits.map((t) => t.name);
+    let i = Math.floor(Math.random() * names.length);
+    setText(names[i]);
+    const tick = setInterval(() => setText(names[++i % names.length]), 70);
+    const stop = setTimeout(() => { clearInterval(tick); setText(null); }, 700 + delay);
+    return () => { clearInterval(tick); clearTimeout(stop); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return text;
+}
+
+export function Card({ c, index, data, mark, spin = true, children }: {
+  c: Condition; index: number; data: SetData | null; mark?: Mark; spin?: boolean; children?: ReactNode;
+}) {
+  const rolling = useSpin(c.title, data, index * 380, spin);
+  return (
+    <article className={`card l${c.level} ${mark ?? ''} ${rolling ? 'rolling' : ''}`}>
+      {rolling ? <span className="hex" aria-hidden="true"><span><b>?</b></span></span> : <Glyph c={c} />}
+      <div className="card-text">
+        <h3>{rolling ?? c.title}</h3>
+        <p>{rolling ? 'Sorteando…' : c.detail}</p>
+        <p className="tier">{LEVELS[c.level]}, {POINTS[c.level]} puntos</p>
+      </div>
+      {!rolling && children && <div className="card-actions">{children}</div>}
+    </article>
+  );
+}
+
+export function MiniCard({ c, mark }: { c: Condition; mark?: Mark }) {
+  return (
+    <li className={`mini l${c.level} ${mark ?? ''}`} title={c.detail}>
+      <Glyph c={c} />
+      <span>{c.title}<small>{c.detail}</small></span>
+      {mark && <b className="verdict">{mark === 'ok' ? 'Cumplida' : 'Fallada'}</b>}
+    </li>
+  );
+}

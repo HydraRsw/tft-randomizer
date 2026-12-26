@@ -1,0 +1,58 @@
+import { POINTS } from './deal';
+import type { Condition, Mark, PlayerDoc, Result, RoomDoc } from './types';
+
+export const MAX_PLAYERS = 8;
+
+export interface Seat {
+  pid: string;
+  name: string;
+  hand: Condition[];
+  marks: Record<number, Mark>;
+  place: number | null;
+  used: number;
+}
+
+/** Junta lo que repartió el anfitrión con los cambios y marcas del jugador. */
+export function seatOf(room: RoomDoc, p: PlayerDoc): Seat {
+  const live = p.round === room.round;
+  const dealt = room.hands[p.pid] ?? [];
+  return {
+    pid: p.pid,
+    name: p.name,
+    hand: dealt.map((c, i) => (live && p.swaps[i]) || c),
+    marks: live ? p.marks : {},
+    place: live ? p.place : null,
+    used: live ? p.used : 0,
+  };
+}
+
+export function score(seat: Seat, placement: boolean): Result {
+  const done = seat.hand.filter((_, i) => seat.marks[i] === 'ok');
+  const points = done.reduce((a, c) => a + POINTS[c.level], 0);
+  return {
+    pid: seat.pid, name: seat.name, done: done.length, total: seat.hand.length, place: seat.place,
+    points: points + (placement && seat.place ? 9 - seat.place : 0),
+  };
+}
+
+export function standings(room: RoomDoc) {
+  const table = new Map<string, { pid: string; name: string; points: number; done: number; rounds: number }>();
+  for (const h of room.history) {
+    for (const r of h.results) {
+      const row = table.get(r.pid) ?? { pid: r.pid, name: r.name, points: 0, done: 0, rounds: 0 };
+      row.name = r.name; row.points += r.points; row.done += r.done; row.rounds += 1;
+      table.set(r.pid, row);
+    }
+  }
+  return [...table.values()].sort((a, b) => b.points - a.points || b.done - a.done);
+}
+
+/** Gana el documento más nuevo; a igual versión, un criterio fijo para que todos coincidan. */
+export const newer = (a: { v: number; by: string }, b: { v: number; by: string } | undefined) =>
+  !b || a.v > b.v || (a.v === b.v && a.by > b.by);
+
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const newCode = () =>
+  Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => ALPHABET[n % ALPHABET.length]).join('');
+export const cleanCode = (s: string) =>
+  s.toUpperCase().split('').filter((c) => ALPHABET.includes(c)).join('').slice(0, 6);
