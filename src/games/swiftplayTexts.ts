@@ -50,6 +50,26 @@ export const CHANGES: Record<string, Partial<Text>> = {
   'Pistola de lujo': { detail: 'Elimina a 2 rivales con Cazador de Cabezas.' },
   'Humo del más allá': { detail: 'Lanza un humo después de morir.' },
   'Música que cura': { detail: 'Cura a un compañero con Pulso M en 2 rondas.' },
+  // Segunda tanda
+  'Justiciero': { detail: 'Venga a un compañero en 2 rondas distintas.' },
+  'Con cuidado': { detail: 'Termina la partida con 5 muertes o menos.' },
+  'Difícil de matar': { detail: 'Termina la partida con 3 muertes o menos.' },
+  'Imparables': { detail: 'Gana con tu equipo 4 rondas seguidas.' },
+  'Jugador completo': { detail: 'Termina con 9 bajas y 3 asistencias o más.' },
+  'Fantasma': { detail: 'Gana 2 rondas en las que no pierdas vida y consigas una baja.' },
+  'Primer contacto': { detail: 'Sé el primero de tu equipo en hacerle daño a un rival en 2 rondas.' },
+  'Humo a pedido': { detail: 'Pregunta a tu equipo dónde quiere el humo y lánzalo ahí en 2 rondas.' },
+  'Informante': { detail: 'Di por voz dónde está un rival gracias a tu habilidad en 2 rondas.' },
+  'Saltos explosivos': { detail: 'Impúlsate con Paquete Explosivo en 2 rondas.' },
+  'Buen provecho': { detail: 'Cúrate con Devorar en 2 rondas.' },
+  'Sprint': { detail: 'Llega al sitio con Velocidad Relámpago en 2 rondas.' },
+  'A distancia': { detail: 'Recoge un arma o la Spike con Telequinesis en 2 rondas.' },
+  'Flecha curiosa': { detail: 'Revela a un rival con Proyectil Rastreador en 2 rondas.' },
+  'Ojos en el sitio': { detail: 'Revela a un rival con Atormentar en 2 rondas.' },
+  'Silencio, por favor': { detail: 'Suprime a un rival con Punto/CERO en 2 rondas.' },
+  'Alarma': { detail: 'Detecta a un rival con Alarmabot o Torreta en 2 rondas.' },
+  'Enjaulado': { detail: 'Córtale el paso a un rival con Ciberjaula en 2 rondas.' },
+  'Energizante': { detail: 'Potencia a un compañero con Baliza Potenciadora en 2 rondas.' },
 };
 
 const adapt = <T extends Text>(list: T[]): T[] => list.map((x) => ({ ...x, ...CHANGES[x.title] }));
@@ -71,7 +91,7 @@ export const SWIFTPLAY = {
   goals: [...adapt(GOALS), ...EXTRA_GOALS],
   rules: [
     ...adapt(RULES),
-    { level: 1, title: 'Bolsillos vacíos', detail: 'Gasta todo lo que puedas en cada fase de compra: el dinero vuelve cada ronda.' },
+    { level: 1, title: 'Bolsillos vacíos', detail: 'Gasta todo lo que puedas en cada fase de compra: el dinero vuelve cada ronda.', needs: ['g:dinero'] },
   ] as Text[],
   skills: adapt<SkillText>(SKILLS),
 };

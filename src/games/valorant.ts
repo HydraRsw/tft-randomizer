@@ -57,7 +57,7 @@ function makeWeapon(data: ValorantData, swift: boolean, level: Level, rng: Rng):
   const c = pick(options, rng);
   return {
     kind: 'weapon', level, icon: photo(w), bans: [],
-    needs: [w.id, WEAPON, `cat:${w.category}`, ...(c.needs ?? [])],
+    needs: [w.id, WEAPON, `cat:${w.category}`, ...(w.cost > 2000 ? ['g:arma-cara'] : []), ...(c.needs ?? [])],
     title: `${w.name}: ${c.title}`, detail: c.detail,
   };
 }

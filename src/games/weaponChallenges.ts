@@ -48,6 +48,10 @@ export function challengesFor(w: Weapon, swift: boolean): Challenge[] {
   }
   add([2, 3, 3, 4][tier - 1], 'gana el último duelo', `Quédate en un 1 contra 1 y gánalo con ${w.name}.`, 'g:clutch');
 
+  add([1, 1, 2, 2][tier - 1], 'venganza', `Elimina con ${w.name} a quien acaba de eliminar a un compañero.`, 'g:venganza');
+  add([1, 1, 2, 2][tier - 1], 'baja con la Spike plantada', `Elimina a un rival con ${w.name} después de que planten la Spike.`);
+  add([2, 3, 3, 4][tier - 1], 'dos primeras bajas', `Consigue la primera baja en 2 rondas distintas con ${w.name}.`, 'g:primera');
+
   switch (w.category) {
     case 'Rifle':
       if (['Vandal', 'Phantom', 'Bulldog'].includes(w.name)) {
@@ -59,16 +63,16 @@ export function challengesFor(w: Weapon, swift: boolean): Challenge[] {
       if (w.name === 'Operator') add(4, 'dos con una bala', 'Elimina a 2 rivales con un solo disparo de Operator.');
       break;
     case 'Shotgun':
-      add(3, 'baja en el aire', `Elimina a un rival con ${w.name} mientras saltas o caes.`);
-      add(4, 'cazador aéreo', `Elimina a 2 rivales con ${w.name} mientras saltas o caes, en la partida.`);
+      add(3, 'baja en el aire', `Elimina a un rival con ${w.name} mientras saltas o caes.`, 'g:saltar');
+      add(4, 'cazador aéreo', `Elimina a 2 rivales con ${w.name} mientras saltas o caes, en la partida.`, 'g:saltar');
       break;
     case 'Heavy':
       add(2, '2 bajas sin recargar', `Elimina a 2 rivales con ${w.name} sin recargar entre uno y otro.`);
       add(3, '3 bajas sin recargar', `Elimina a 3 rivales con ${w.name} sin recargar.`);
       break;
     case 'SMG':
-      add(2, 'baja a la carrera', `Elimina a un rival con ${w.name} mientras corres.`);
-      add(3, 'dos a la carrera', `Elimina a 2 rivales con ${w.name} mientras corres, en la partida.`);
+      add(2, 'baja a la carrera', `Elimina a un rival con ${w.name} mientras corres.`, 'g:paso');
+      add(3, 'dos a la carrera', `Elimina a 2 rivales con ${w.name} mientras corres, en la partida.`, 'g:paso');
       break;
     case 'Sidearm':
       add(1, 'baja en ronda de pistolas', `Elimina a un rival con ${w.name} en una ronda de pistolas.`, 'g:pistolas');
