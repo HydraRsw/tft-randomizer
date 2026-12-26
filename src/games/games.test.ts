@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DEFAULTS, dealAll, drawFor, fits, swapIn } from '../domain/deal';
+import { DEFAULTS, dealAll, drawFor, fits } from '../domain/deal';
 import { cleanCode, newCode, newer, score, seatOf } from '../domain/room';
 import type { Mode, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES } from '.';
@@ -9,6 +9,7 @@ import { buildSet, type RawSet, type RawStats } from './tftData';
 import { swiftplayEngine, valorantEngine, type ValorantData } from './valorant';
 import { CHANGES, SWIFTPLAY } from './swiftplayTexts';
 import { GOALS, LIMITS, RULES, SKILLS } from './valorantTexts';
+import { challengesFor } from './weaponChallenges';
 
 const read = <T,>(f: string) => JSON.parse(readFileSync(`public/data/${f}`, 'utf8')) as T;
 const data = buildSet(read<RawSet>('tft-static-es_mx.json'), read<RawStats>('mt-traits.json'));
@@ -77,20 +78,26 @@ describe('reparto', () => {
     expect(new Set(all.map((x) => x.title)).size).toBe(all.length);
     for (const x of all) for (const [, n] of x.detail.matchAll(/(\d+) rondas/g)) expect(Number(n), x.title).toBeLessThanOrEqual(5);
   });
-  it('al cambiar de agente, lo que dependía de él también cambia', () => {
-    let tied = 0;
-    for (let seed = 0; seed < 400; seed++) {
-      const rng = rngOf(seed);
-      const o = { ...DEFAULTS, count: 4 };
-      const hand = dealAll(valorant, o, [{ pid: 'a' }], rng).a;
-      const locked = raw.agents.map((a) => a.id).filter((id) => !['Jett', 'Sage', 'Sova', 'Brimstone'].includes(raw.agents.find((a) => a.id === id)!.name));
-      const out = swapIn(valorant, o, 0, hand, { taken: new Set(), locked, avoid: hand[0].title }, rng);
-      const next = hand.map((c, i) => out[i] ?? c);
-      if (Object.keys(out).length > 1) tied++;
-      expect(next[0].title).not.toBe(hand[0].title);
-      next.forEach((c, i) => expect(fits(valorant, c, next.filter((_, j) => j !== i)), JSON.stringify(next)).toBe(true));
+  it('todo agente y toda arma tienen reto en cada dificultad, sin repetirse', () => {
+    for (const texts of [SKILLS, SWIFTPLAY.skills]) {
+      for (const a of raw.agents) for (const level of [1, 2, 3, 4]) {
+        expect(texts.some((s) => s.level === level && (s.agent === a.name || s.role === a.role)), `${a.name} ${level}`).toBe(true);
+      }
     }
-    expect(tied).toBeGreaterThan(10);
+    for (const fast of [false, true]) for (const w of raw.weapons) {
+      const all = challengesFor(w, fast);
+      expect(new Set(all.map((c) => c.level)).size, w.name).toBe(4);
+      expect(new Set(all.map((c) => c.title)).size, w.name).toBe(all.length);
+    }
+  });
+  it('no pide un reto con un arma prohibida', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      for (const h of [dealAll(valorant, { ...DEFAULTS, count: 4 }, [{ pid: 'a' }], rngOf(seed)).a]) {
+        const gun = h.find((c) => c.kind === 'weapon');
+        const ban = h.find((c) => c.kind === 'banWeapon');
+        if (gun && ban) expect(ban.bans.some((b) => gun.needs.includes(b))).toBe(false);
+      }
+    }
   });
   it('nunca da un agente que el jugador no tiene', () => {
     const free = raw.agents.slice(0, 5).map((a) => a.id);

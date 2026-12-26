@@ -25,9 +25,9 @@ export interface Game {
 const VALORANT = {
   toggles: {
     distinct: ['Agentes distintos', 'Nadie recibe el mismo agente que otro.'],
-    champions: ['Armas', 'El arma que tienes que usar toda la partida.'],
+    champions: ['Armas', 'Un reto con un arma concreta.'],
     restrictions: ['Prohibiciones', 'Armas, escudos o habilidades que no puedes usar.'],
-    rules: ['Objetivos y reglas', 'Bajas, plantes, habilidades de tu agente y formas raras de jugar.'],
+    rules: ['Objetivos y reglas', 'Bajas, plantes, MVP y formas raras de jugar.'],
     placement: ['Sumar la victoria', 'Ganar la partida suma 5 puntos.'],
   },
   place: {

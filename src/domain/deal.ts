@@ -56,8 +56,6 @@ export interface Limits {
   locked?: readonly string[];
   /** Título que no debe volver a salir. */
   avoid?: string;
-  /** Falla antes que repetir una condición principal. */
-  strict?: boolean;
 }
 
 /** Saca una condición nueva para un hueco. */
@@ -71,27 +69,8 @@ export function drawFor(engine: Engine, o: Options, slot: number, others: Condit
     if (slot === 0 && o.distinct && taken.has(c.needs[0])) { backup ??= c; continue; }
     return c;
   }
-  if (backup && !limits.strict) return backup;
+  if (backup) return backup;
   throw new Error('No hay condiciones posibles con esas opciones.');
-}
-
-/**
- * Cambia un hueco de la mano. Devuelve los huecos nuevos: suele ser uno, pero al
- * cambiar de agente también cambia lo que solo podía cumplir el anterior.
- */
-export function swapIn(engine: Engine, o: Options, slot: number, hand: Condition[], limits: Limits, rng: Rng = Math.random): Record<number, Condition> {
-  const others = hand.filter((_, j) => j !== slot);
-  if (!others.some((c) => c.agents)) return { [slot]: drawFor(engine, o, slot, others, limits, rng) };
-  try {
-    return { [slot]: drawFor(engine, o, slot, others, { ...limits, strict: true }, rng) };
-  } catch { /* ningún otro agente sirve para lo que ya hay en la mano */ }
-  const out: Record<number, Condition> = { [slot]: drawFor(engine, o, slot, others.filter((c) => !c.agents), limits, rng) };
-  hand.forEach((c, j) => {
-    if (j === slot || !c.agents) return;
-    const rest = hand.map((x, k) => out[k] ?? (x.agents ? null : x)).filter((x): x is Condition => !!x);
-    out[j] = drawFor(engine, o, j, rest, { taken: limits.taken, avoid: c.title }, rng);
-  });
-  return out;
 }
 
 export function dealHand(engine: Engine, o: Options, limits: Limits, rng: Rng = Math.random): Condition[] {

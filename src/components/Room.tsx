@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { dealAll, dealHand, swapIn } from '../domain/deal';
+import { dealAll, dealHand, drawFor } from '../domain/deal';
 import { score, seatOf, standings, type Seat } from '../domain/room';
 import type { Mark, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES, type Game } from '../games';
@@ -64,12 +64,11 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
     if (!engine || !mySeat || (!missing && mySeat.used >= room.options.rerolls)) return;
     const old = mySeat.hand[i];
     if (missing) me.locked = [...new Set([...me.locked, old.needs[0]])];
-    const next = swapIn(engine, room.options, i, mySeat.hand,
-      { taken: mains(me.pid), locked: me.locked, avoid: old.title });
-    setPlayer(me.pid, (p) => ({
-      swaps: { ...p.swaps, ...next },
-      marks: Object.fromEntries(Object.entries(p.marks).filter(([k]) => !(k in next))),
-      used: p.used + (missing ? 0 : 1), locked: me.locked }));
+    // Cambiar de agente es cambiar de agente, no solo de reto.
+    const skip = old.kind === 'agent' ? [...me.locked, old.needs[0]] : me.locked;
+    const next = drawFor(engine, room.options, i, mySeat.hand.filter((_, j) => j !== i),
+      { taken: mains(me.pid), locked: skip, avoid: old.title });
+    setPlayer(me.pid, (p) => ({ swaps: { ...p.swaps, [i]: next }, used: p.used + (missing ? 0 : 1), locked: me.locked }));
   };
   const mark = (pid: string, i: number, m: Mark) => setPlayer(pid, (p) => {
     const marks = { ...p.marks };

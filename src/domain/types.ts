@@ -4,7 +4,7 @@ export type Mode = 'chill' | 'normal' | 'caos';
 
 export type Kind =
   | 'trait' | 'duo' | 'unique' | 'star' | 'carry' | 'banTrait' | 'banCost' | 'rule'
-  | 'agent' | 'weapon' | 'banWeapon' | 'limit' | 'goal' | 'skill';
+  | 'agent' | 'weapon' | 'banWeapon' | 'limit' | 'goal';
 
 /** Va con el texto ya escrito: todos ven lo mismo aunque sus datos difieran. */
 export interface Condition {
@@ -12,8 +12,6 @@ export interface Condition {
   level: Level;
   /** Cuántos campeones pide de cada trait de `needs` (solo en `trait` y `duo`). */
   counts?: number[];
-  /** Agentes con los que se puede cumplir, si depende de ellos. */
-  agents?: string[];
   title: string;
   detail: string;
   icon: string;
