@@ -1,10 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, POINTS, dealAll, drawFor, fits } from '../domain/deal';
 import { Memory } from '../domain/memory';
 import { cleanCode, newCode, newer, score, seatOf } from '../domain/room';
 import type { Mode, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES } from '.';
+import { withKeys } from './abilityKeys';
 import { tftEngine } from './tft';
 import { buildSet, type RawSet, type RawStats } from './tftData';
 import { swiftplayEngine, valorantEngine, type ValorantData } from './valorant';
@@ -155,6 +156,21 @@ describe('reparto', () => {
       const seen = Array.from({ length: engine.globals.length }, () => dealAll(engine, DEFAULTS, pids, rng, memory).p0.at(-1)!.title);
       expect(new Set(seen).size).toBe(engine.globals.length);
     }
+  });
+  it('toda habilidad nombrada en un reto de agente lleva su tecla', () => {
+    const lines: string[] = [];
+    for (const texts of [SKILLS, SWIFTPLAY.skills]) for (const s of texts) {
+      for (const a of raw.agents.filter((x) => (s.agent ? x.name === s.agent : x.role === s.role))) {
+        const out = withKeys(s.detail, a);
+        lines.push(`${a.name}: ${out}`);
+        for (const [name, key] of Object.entries(a.keys!)) if (s.agent && new RegExp(`${name}(?! \\(|\\p{L})`, 'u').test(out)) expect.fail(`${out} (${name}=${key})`);
+        expect(out).not.toMatch(/\) \(/);
+        if (/humo/.test(s.detail) && a.role === 'Controlador') expect(out).toMatch(/\([QE]( o E)?\)/);
+      }
+    }
+    expect(lines).toContain('Sage: Cura a un compañero con Orbe Curativo (E) en 4 rondas.');
+    expect(lines).toContain('Viper: Elimina a un rival disparando a través de uno de tus humos (Q o E).');
+    if (process.env.VER) writeFileSync('/tmp/k.txt', [...new Set(lines)].join('\n'));
   });
   it('nunca da un agente que el jugador no tiene', () => {
     const free = raw.agents.slice(0, 5).map((a) => a.id);

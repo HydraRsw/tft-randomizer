@@ -15,9 +15,10 @@ for (const name of ['tft-static-es_mx.json', 'mt-traits.json']) {
   await writeFile(new URL(`../public/data/${name}`, import.meta.url), JSON.stringify(data));
 }
 
+const KEYS = { Grenade: 'C', Ability1: 'Q', Ability2: 'E', Ultimate: 'X', Passive: 'pasiva' };
 const val = async (path) => (await (await fetch(`https://valorant-api.com/v1/${path}`)).json()).data;
 const [agents, weapons] = await Promise.all([val('agents?isPlayableCharacter=true&language=es-MX'), val('weapons?language=es-MX')]);
 await writeFile(new URL('../public/data/valorant.json', import.meta.url), JSON.stringify({
-  agents: agents.filter((a) => a.role).map((a) => ({ id: a.uuid, name: a.displayName, role: a.role.displayName })),
+  agents: agents.filter((a) => a.role).map((a) => ({ id: a.uuid, name: a.displayName, role: a.role.displayName, keys: Object.fromEntries(a.abilities.filter((b) => KEYS[b.slot]).map((b) => [b.displayName.trim(), KEYS[b.slot]])) })),
   weapons: weapons.filter((w) => w.shopData).map((w) => ({ id: w.uuid, name: w.displayName, category: w.category.split('::')[1], cost: w.shopData.cost })),
 }, null, 1));

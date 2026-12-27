@@ -1,14 +1,19 @@
+import { keysOf, ultimateKey, withKeys } from './abilityKeys';
 import { pick, type Engine, type Rng } from '../domain/deal';
 import type { Condition, Kind, Level, Options } from '../domain/types';
 import { SWIFTPLAY } from './swiftplayTexts';
 import { GLOBALS, GOALS, GUN, LIMITS, RULES, SKILLS, WEAPON, type SkillText, type Text } from './valorantTexts';
 import { challengesFor } from './weaponChallenges';
 
-export interface Agent { id: string; name: string; role: string }
+export interface Agent {
+  id: string; name: string; role: string;
+  /** Tecla de cada habilidad, por nombre. */
+  keys?: Record<string, string>;
+}
 export interface Weapon { id: string; name: string; category: string; cost: number }
 export interface ValorantData { agents: Agent[]; weapons: Weapon[] }
 
-interface RawAgent { uuid: string; displayName: string; role: { displayName: string } | null }
+interface RawAgent { uuid: string; displayName: string; role: { displayName: string } | null; abilities?: { slot: string; displayName: string }[] | null }
 interface RawWeapon { uuid: string; displayName: string; category: string; shopData: { cost: number } | null }
 
 const MEDIA = 'https://media.valorant-api.com';
@@ -20,7 +25,7 @@ export function buildValorant(agents: RawAgent[], weapons: RawWeapon[]): Valoran
   return {
     agents: agents
       .filter((a) => a.role && !seen.has(a.displayName) && seen.add(a.displayName))
-      .map((a) => ({ id: a.uuid, name: a.displayName, role: a.role!.displayName })),
+      .map((a) => ({ id: a.uuid, name: a.displayName, role: a.role!.displayName, keys: keysOf(a.abilities) })),
     weapons: weapons
       .filter((w) => w.shopData)
       .map((w) => ({ id: w.uuid, name: w.displayName, category: w.category.split('::')[1], cost: w.shopData!.cost })),
@@ -32,7 +37,9 @@ const STANDARD: Texts = { limits: LIMITS, goals: GOALS, rules: RULES, skills: SK
 
 const fromList = (kind: Kind, list: Text[], level: Level, rng: Rng): Condition | null => {
   const options = list.filter((x) => x.level === level);
-  return options.length ? { kind, icon: '', needs: [], bans: [], ...pick(options, rng) } : null;
+  if (!options.length) return null;
+  const text = pick(options, rng);
+  return { kind, icon: '', needs: [], bans: [], ...text, detail: ultimateKey(text.detail) };
 };
 
 /** Un agente con un reto: propio si lo hay de esa dificultad, o de su rol. */
@@ -46,7 +53,7 @@ function makeAgent(data: ValorantData, skills: SkillText[], level: Level, rng: R
   const s = pick(options, rng);
   return {
     kind: 'agent', level, icon: face(a), needs: [a.id, ...(s.needs ?? [])], bans: s.bans ?? [],
-    title: `${a.name}: ${s.title}`, detail: `Juega ${a.name} (${a.role}). ${s.detail}`,
+    title: `${a.name}: ${s.title}`, detail: `Juega ${a.name} (${a.role}). ${withKeys(s.detail, a)}`,
   };
 }
 

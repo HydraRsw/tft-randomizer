@@ -31,7 +31,7 @@ Cada navegador recuerda las últimas 400 condiciones que vio salir (`src/domain/
 
 **TFT.** Los traits, umbrales y campeones salen de [lolbuilds](https://github.com/HydraRsw/lolbuilds), que los renueva cada 3 horas. Cuando esos datos pasen a un set nuevo, esta web también. La dificultad de cada umbral se calcula con la frecuencia con que se alcanza en partidas reales.
 
-**Valorant.** Agentes y armas salen de [valorant-api.com](https://valorant-api.com), que se actualiza con cada parche. Con «No lo tengo» se cambia un agente sin gastar cambios y no vuelve a salir.
+**Valorant.** Agentes y armas salen de [valorant-api.com](https://valorant-api.com), que se actualiza con cada parche. De ahí sale también la tecla que se muestra junto a cada habilidad (C, Q, E o X). Con «No lo tengo» se cambia un agente sin gastar cambios y no vuelve a salir.
 
 Si una fuente no responde se usa la copia de `public/data` (se renueva con `npm run snapshot`).
 
