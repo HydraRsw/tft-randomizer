@@ -7,7 +7,7 @@ export const LEVELS = { 1: 'Fácil', 2: 'Media', 3: 'Difícil', 4: 'Locura', 5: 
 function Glyph({ c }: { c: Condition }) {
   const [broken, setBroken] = useState(false);
   // Los retos de TFT llevan el retrato de un campeón o el icono de un atributo.
-  const shape = ['star', 'carry', 'agent'].includes(c.kind) || (c.kind === 'feat' && !/\.svg/.test(c.icon) && c.icon) ? 'photo' : ['weapon', 'banWeapon'].includes(c.kind) ? 'gun' : '';
+  const shape = ['star', 'carry', 'items', 'agent'].includes(c.kind) || (c.kind === 'feat' && !/\.svg/.test(c.icon) && c.icon) ? 'photo' : ['weapon', 'banWeapon'].includes(c.kind) ? 'gun' : '';
   const text = c.badge ?? (c.kind === 'banCost' ? c.bans[0].slice(5) + (c.bans.length > 1 ? '+' : '') : c.kind === 'global' ? '15' : c.kind === 'goal' || (c.kind === 'feat' && !c.icon) ? '★' : !c.icon ? '!' : c.title.replace(/^(Activa|Juega|Prohibidos?|Solo|Sin) (\d+ )?/, '')[0]);
   return (
     <span className={`hex ${shape} ${/^ban/.test(c.kind) ? 'ban' : ''}`} aria-hidden="true">
@@ -15,6 +15,13 @@ function Glyph({ c }: { c: Condition }) {
     </span>
   );
 }
+
+/** Si una imagen no carga, basta con el nombre que ya está en el texto. */
+const Images = ({ list }: { list: { src: string; alt: string }[] }) => (
+  <span className="images">
+    {list.map((i) => <img key={i.src} src={i.src} alt="" title={i.alt} onError={(e) => { e.currentTarget.hidden = true; }} />)}
+  </span>
+);
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -42,10 +49,11 @@ export function Card({ c, index, engine, mark, spin = true, children }: {
     <article className={`card l${c.level} ${c.kind === 'global' ? 'global' : ''} ${mark ?? ''} ${rolling ? 'rolling' : ''}`}>
       {rolling ? <span className="hex" aria-hidden="true"><span><b>?</b></span></span> : <Glyph c={c} />}
       <div className="card-text">
-        {c.kind === 'global' && <p className="for-all">Reto imposible para todos</p>}
+        {c.kind === 'global' && <p className="for-all">Snitch dorada: quien la atrape gana la ronda</p>}
         <h3>{rolling ?? c.title}</h3>
         <p>{rolling ? 'Sorteando…' : c.detail}</p>
-        <p className="tier">{c.kind === 'global' ? 'Opcional: nadie espera que lo logres. ' : `${LEVELS[c.level]}, `}{POINTS[c.level]} puntos</p>
+        {!rolling && c.images && <Images list={c.images} />}
+        <p className="tier">{c.kind === 'global' ? 'Casi imposible, igual para todos. ' : `${LEVELS[c.level]}, `}{POINTS[c.level]} puntos</p>
       </div>
       {!rolling && children && <div className="card-actions">{children}</div>}
     </article>

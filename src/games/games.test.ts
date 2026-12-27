@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS, POINTS, dealAll, drawFor, fits } from '../domain/deal';
 import { Memory } from '../domain/memory';
-import { cleanCode, newCode, newer, score, seatOf } from '../domain/room';
+import { cleanCode, leaders, newCode, newer, roundResults, score, seatOf } from '../domain/room';
 import type { Mode, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES } from '.';
 import { withKeys } from './abilityKeys';
@@ -71,6 +71,18 @@ describe('reparto', () => {
     for (let i = 0; i < 150; i++) for (const c of dealAll(tft, { ...BASE, mode: 'infierno' }, [{ pid: 'a' }], rng).a) {
       if (/^(Relevo|Dupla)|MVP$/.test(c.title)) for (const t of tanks) expect(c.needs).not.toContain(t.id);
     }
+  });
+  it('tft: las builds usan objetos fabricables, distintos y propios del campeón', () => {
+    const rng = rngOf(6);
+    const seen = new Set<number>();
+    for (const mode of ['chill', 'normal', 'infierno'] as Mode[]) for (let i = 0; i < 250; i++) for (const c of dealAll(tft, { ...BASE, mode }, [{ pid: 'a' }], rng).a) {
+      if (c.kind !== 'items') continue;
+      seen.add(c.level);
+      const names = c.images!.map((x) => x.alt);
+      expect(new Set(names).size).toBe(Math.min(c.level, 3));
+      for (const n of names) { expect(c.detail).toContain(n); expect(n).not.toMatch(/Emblema|Corona|Guantes de Ladrón|Radiante/); }
+    }
+    expect([...seen].sort()).toEqual([1, 2, 3, 4]);
   });
   it('tft: las manos caben en un tablero aunque se apague todo', () => {
     const o = { ...BASE, count: 4, champions: false, restrictions: false, rules: false };
@@ -258,6 +270,20 @@ describe('sala', () => {
     const r = { round: 2, hands: { a: h } } as unknown as RoomDoc;
     const won = score(seatOf(r, { ...player, marks: { 3: 'ok' }, place: null }), true, GAMES.tft);
     expect(won).toMatchObject({ points: 15, done: 0, total: 3, bonus: true });
+  });
+  it('la snitch gana la ronda aunque otro tenga más puntos', () => {
+    const h = [...hand, tft.globals[0]];
+    const seat = (pid: string, marks: object, place: number) => ({ pid, name: pid, hand: h, marks, place, used: 0 }) as unknown as ReturnType<typeof seatOf>;
+    const seats = [seat('a', { 0: 'ok', 1: 'ok', 2: 'ok' }, 1), seat('b', { 3: 'ok' }, 8)];
+    const [first, second] = roundResults(seats, true, GAMES.tft, 'b');
+    expect([first.pid, first.won, second.pid]).toEqual(['b', true, 'a']);
+    expect(first.points).toBeGreaterThan(second.points);
+    expect(roundResults(seats, false, GAMES.tft).some((x) => x.won)).toBe(false);
+  });
+  it('el empate se rompe por condiciones cumplidas', () => {
+    const row = (points: number, done: number) => ({ points, done });
+    expect(leaders([row(9, 3), row(9, 2)])).toHaveLength(1);
+    expect(leaders([row(9, 3), row(9, 3), row(4, 3)])).toHaveLength(2);
   });
   it('ignora marcas de la ronda anterior', () => {
     expect(score(seatOf(room, { ...player, round: 1 }), true, GAMES.tft).points).toBe(0);

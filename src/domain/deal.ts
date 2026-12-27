@@ -22,7 +22,7 @@ export interface Engine {
 
 export const DEFAULTS: Options = {
   mode: 'normal', count: 3, rerolls: 1, distinct: true,
-  champions: true, restrictions: true, rules: true, placement: true, global: true,
+  champions: true, restrictions: true, rules: true, placement: true, global: true, rounds: 5,
 };
 
 /** Peso de cada dificultad (1 a 4) según el modo. */
@@ -44,7 +44,7 @@ function pickLevel(engine: Engine, mode: Mode, rng: Rng): Level {
   return 2;
 }
 
-const SOLO = new Set(['banTrait', 'banCost', 'carry', 'duo', 'agent', 'weapon', 'banWeapon']);
+const SOLO = new Set(['banTrait', 'banCost', 'carry', 'duo', 'agent', 'weapon', 'banWeapon', 'items']);
 
 /** ¿Se puede cumplir `c` junto con el resto de la mano, sin repetir? */
 export function fits(engine: Engine, c: Condition, hand: Condition[]): boolean {

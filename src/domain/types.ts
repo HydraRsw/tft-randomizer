@@ -5,7 +5,7 @@ export type Tier = Level | 5;
 export type Mode = 'chill' | 'normal' | 'caos' | 'infierno';
 
 export type Kind =
-  | 'trait' | 'duo' | 'unique' | 'star' | 'carry' | 'banTrait' | 'banCost' | 'rule' | 'feat'
+  | 'trait' | 'duo' | 'unique' | 'star' | 'carry' | 'banTrait' | 'banCost' | 'rule' | 'feat' | 'items'
   | 'agent' | 'weapon' | 'banWeapon' | 'limit' | 'goal'
   | 'global';
 
@@ -18,6 +18,8 @@ export interface Condition {
   title: string;
   detail: string;
   icon: string;
+  /** Imágenes que acompañan al texto, como los objetos de una build. */
+  images?: { src: string; alt: string }[];
   /** Texto corto para el hexágono cuando no hay imagen. */
   badge?: string;
   /** Lo que pide y lo que prohíbe; sirve para no repetirse ni contradecirse. */
@@ -39,11 +41,13 @@ export interface Options {
   placement: boolean;
   /** Reto imposible, el mismo para todos. Las salas viejas no lo traen. */
   global?: boolean;
+  /** Rondas de la partida; 0 o sin valor es sin límite. */
+  rounds?: number;
 }
 
 export type Mark = 'ok' | 'fail';
 
-export interface Result { pid: string; name: string; done: number; total: number; place: number | null; note?: string; /** Cumplió el reto imposible. */ bonus?: boolean; points: number }
+export interface Result { pid: string; name: string; done: number; total: number; place: number | null; note?: string; /** Atrapó la snitch. */ bonus?: boolean; /** Ganó la ronda por atraparla. */ won?: boolean; points: number }
 
 /** Documento de la sala: lo escribe el anfitrión. */
 export interface RoomDoc {

@@ -58,3 +58,19 @@ export const newCode = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => ALPHABET[n % ALPHABET.length]).join('');
 export const cleanCode = (s: string) =>
   s.toUpperCase().split('').filter((c) => ALPHABET.includes(c)).join('').slice(0, 6);
+
+/**
+ * Resultados de la ronda, del primero al último. Quien atrapa la snitch la gana
+ * siempre: si sus puntos no alcanzan, se queda con uno más que el siguiente.
+ */
+export function roundResults(seats: Seat[], placement: boolean, game: Game, catcher?: string): Result[] {
+  const all = seats.filter((s) => s.hand.length).map((s) => score(s, placement, game)).sort((a, b) => b.points - a.points || b.done - a.done);
+  const hero = all.find((r) => r.pid === catcher);
+  if (!hero) return all;
+  const rest = all.filter((r) => r !== hero);
+  return [{ ...hero, won: true, points: Math.max(hero.points, (rest[0]?.points ?? 0) + 1) }, ...rest];
+}
+
+/** Los que van primeros: más de uno si empatan también en condiciones cumplidas. */
+export const leaders = <T extends { points: number; done: number }>(table: T[]): T[] =>
+  table.filter((r) => r.points === table[0].points && r.done === table[0].done);

@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { dealAll, dealHand, drawFor } from '../domain/deal';
-import { score, seatOf, standings, type Seat } from '../domain/room';
+import { leaders, roundResults, seatOf, standings, type Seat } from '../domain/room';
 import type { Mark, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES, type Game } from '../games';
 import { firstTime, loadMemory, me, saveMemory } from '../me';
@@ -25,7 +25,7 @@ function useView(link: RoomLink) {
 export function Room({ code, link, onExit }: { code: string; link: RoomLink; onExit: (message?: string) => void }) {
   const { room, players, seen, online } = useView(link);
   const [copied, setCopied] = useState('');
-  const [ask, setAsk] = useState<null | 'leave' | 'close' | 'name' | { kick: PlayerDoc }>(null);
+  const [ask, setAsk] = useState<null | 'leave' | 'close' | 'name' | { kick: PlayerDoc } | { snitch: Seat }>(null);
 
   const game = GAMES[room?.game ?? 'tft'];
   const { engine, failed, retry } = useEngine(game.id);
@@ -91,13 +91,23 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
     return { marks };
   });
   const place = (pid: string, n: number | null) => setPlayer(pid, () => ({ place: n }));
-  const finish = () => setRoom({
+  const finish = (list = seats, catcher?: string) => setRoom({
     phase: 'results',
-    history: [...room.history, {
-      round: room.round,
-      results: seats.filter((s) => s.hand.length).map((s) => score(s, room.options.placement, game)).sort((a, b) => b.points - a.points),
-    }].slice(-30),
+    history: [...room.history, { round: room.round, results: roundResults(list, room.options.placement, game, catcher) }].slice(-30),
   });
+  /** Atrapar la snitch cierra la ronda para todos, la marque quien la marque. */
+  const catchSnitch = (seat: Seat) => {
+    const i = seat.hand.findIndex((c) => c.kind === 'global');
+    const marks: Record<number, Mark> = { ...seat.marks, [i]: 'ok' };
+    setPlayer(seat.pid, () => ({ marks }));
+    finish(seats.map((s) => (s.pid === seat.pid ? { ...s, marks } : s)), seat.pid);
+  };
+  /** Vuelve a la ronda recién cerrada, con lo que cada uno había marcado. */
+  const reopen = () => {
+    const hero = room.history.at(-1)?.results.find((x) => x.won);
+    if (hero) setPlayer(hero.pid, (p) => ({ marks: Object.fromEntries(Object.entries(p.marks).filter(([k]) => room.hands[hero.pid]?.[Number(k)]?.kind !== 'global')) }));
+    setRoom({ phase: 'playing', history: room.history.slice(0, -1) });
+  };
   const rename = (name: string) => {
     me.name = name;
     if (mine) link.writePlayer({ ...mine, name });
@@ -119,6 +129,10 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
   const pending = seats.filter((s) => s.hand.length && (s.hand.some((c, i) => c.kind !== 'global' && !s.marks[i]) || (room.options.placement && !s.place)));
   const table = standings(room);
   const last = room.phase === 'results' ? room.history.at(-1) : undefined;
+  const total = room.options.rounds ?? 0;
+  const current = room.history.length + (room.phase === 'playing' ? 1 : 0);
+  const over = !!last && total > 0 && room.history.length >= total && table.length > 0;
+  const top = over ? leaders(table) : [];
 
   return (
     <main className="room" data-game={game.id}>
@@ -130,7 +144,7 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
         </div>
         <div className="bar-side">
           {!online && <span className="error" role="alert">Sin conexión, reintentando…</span>}
-          {inRound && <span className="round">Ronda {room.round}</span>}
+          {inRound && current > 0 && <span className="round">{!total ? `Ronda ${current}` : current > total ? 'Desempate' : `Ronda ${current} de ${total}`}</span>}
           <button type="button" onClick={() => setAsk('name')}>Cambiar nombre</button>
           <button type="button" onClick={() => setAsk('leave')}>Salir</button>
         </div>
@@ -159,7 +173,9 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
             <div className="hand">
               {mySeat.hand.map((c, i) => (
                 <Card key={`${room.round}-${i}`} c={c} index={i} engine={engine} mark={mySeat.marks[i]}>
-                  <MarkButtons value={mySeat.marks[i]} onMark={(m) => mark(me.pid, i, m)} name={c.title} />
+                  {c.kind === 'global'
+                    ? <button type="button" className="main" onClick={() => setAsk({ snitch: mySeat })}>¡La atrapé!</button>
+                    : <MarkButtons value={mySeat.marks[i]} onMark={(m) => mark(me.pid, i, m)} name={c.title} />}
                   {c.kind !== 'global' && mySeat.used < room.options.rerolls && !mySeat.marks[i] && (
                     <button type="button" className="swap" disabled={!engine} onClick={() => swap(i)}>Cambiar</button>
                   )}
@@ -174,12 +190,23 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
         ) : <p className="notice">La ronda ya empezó. Entras en la siguiente, o el anfitrión puede darte condiciones ahora.</p>
       )}
 
+      {over && (
+        <section className="final">
+          <p>Partida terminada, {room.history.length} rondas</p>
+          <h1>{top.length > 1 ? `Empate entre ${top.map((x) => x.name).join(' y ')}` : `${top[0].name} gana la partida`}</h1>
+          <ol className="podium">
+            {table.slice(0, 3).map((x, i) => (
+              <li key={x.pid} className={`p${i + 1}`}><b>{x.name}</b><strong>{x.points}</strong><span>{x.done} cumplidas</span></li>
+            ))}
+          </ol>
+        </section>
+      )}
       {last && (
         <section className="mine">
-          <h1>{winners(last.results)}</h1>
+          {over ? <h2>Última ronda: {winners(last.results)}</h2> : <h1>{winners(last.results)}</h1>}
           <ol className="results">
             {last.results.map((r) => (
-              <li key={r.pid}><b>{r.name}</b><span>{r.done} de {r.total} cumplidas{r.bonus && ' y el reto imposible'}{r.note ? `, ${r.note}` : ''}</span><strong>{r.points}</strong></li>
+              <li key={r.pid}><b>{r.name}</b><span>{r.done} de {r.total} cumplidas{r.bonus && ' y la snitch'}{r.note ? `, ${r.note}` : ''}</span><strong>{r.points}</strong></li>
             ))}
           </ol>
         </section>
@@ -189,16 +216,22 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
         <section className="host">
           {room.phase === 'playing' ? (
             <button type="button" className="main" onClick={() => (pending.length ? setAsk('close') : finish())}>Cerrar ronda y sumar puntos</button>
+          ) : over ? (
+            <>
+              {top.length > 1 && <button type="button" className="main" disabled={!engine} onClick={deal}>Ronda de desempate</button>}
+              <button type="button" className={top.length > 1 ? '' : 'main'} onClick={() => setRoom({ phase: 'lobby', history: [] })}>Nueva partida</button>
+            </>
           ) : (
             <button type="button" className="main" disabled={!engine} onClick={deal}>
               {room.phase === 'lobby' ? 'Repartir condiciones' : 'Repartir otra ronda'}
             </button>
           )}
           {room.phase === 'lobby' && here.length === 1 && <p className="muted">Puedes empezar solo o esperar a que entren tus amigos.</p>}
-          {room.phase === 'results' && <button type="button" onClick={() => setRoom({ phase: 'lobby' })}>Cambiar las reglas</button>}
+          {room.phase === 'results' && !over && <button type="button" onClick={() => setRoom({ phase: 'lobby' })}>Cambiar las reglas</button>}
+          {last && <button type="button" className="quiet" onClick={reopen}>Reabrir la ronda</button>}
         </section>
       )}
-      {!isHost && room.phase !== 'playing' && <p className="muted waiting">Esperando a que {host?.name ?? 'el anfitrión'} reparta.</p>}
+      {!isHost && room.phase !== 'playing' && !over && <p className="muted waiting">Esperando a que {host?.name ?? 'el anfitrión'} reparta.</p>}
 
       <div className={room.phase === 'lobby' ? 'cols' : ''}>
         <section>
@@ -217,7 +250,7 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
                   {isHost && p.pid !== me.pid && (
                     <div className="player-tools">
                       {room.phase === 'playing' && (seat.hand.length
-                        ? <Correct game={game} seat={seat} placement={room.options.placement} onMark={(i, m) => mark(p.pid, i, m)} onPlace={(n) => place(p.pid, n)} />
+                        ? <Correct game={game} seat={seat} placement={room.options.placement} onMark={(i, m) => mark(p.pid, i, m)} onSnitch={() => setAsk({ snitch: seat })} onPlace={(n) => place(p.pid, n)} />
                         : <button type="button" disabled={!engine} onClick={() => dealLate(p)}>Darle condiciones</button>)}
                       <button type="button" className="quiet" onClick={() => setAsk({ kick: p })}>Sacar de la sala</button>
                     </div>
@@ -264,7 +297,13 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
           <button type="button" className="main" onClick={() => { finish(); setAsk(null); }}>Cerrar la ronda igual</button>
         </Modal>
       )}
-      {ask && typeof ask === 'object' && (
+      {ask && typeof ask === 'object' && 'snitch' in ask && (
+        <Modal title="¿Snitch atrapada?" onClose={() => setAsk(null)}>
+          <p><b>{ask.snitch.name}</b> gana la ronda y se cierra ahora mismo para todos. Lo que falte por marcar cuenta como no cumplido.</p>
+          <button type="button" className="main" onClick={() => { catchSnitch(seats.find((s) => s.pid === ask.snitch.pid) ?? ask.snitch); setAsk(null); }}>Sí, ganar la ronda</button>
+        </Modal>
+      )}
+      {ask && typeof ask === 'object' && 'kick' in ask && (
         <Modal title={`¿Sacar a ${ask.kick.name}?`} onClose={() => setAsk(null)}>
           <p>No podrá volver a entrar a esta sala.</p>
           <button type="button" className="main" onClick={() => { setRoom({ kicked: [...room.kicked, ask.kick.pid] }); setAsk(null); }}>Sacar</button>
@@ -276,7 +315,8 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
 
 const left = (n: number) => (n <= 0 ? 'Ya usaste tus cambios' : n === 1 ? 'Te queda 1 cambio' : `Te quedan ${n} cambios`);
 
-function winners(results: { name: string; points: number }[]) {
+function winners(results: { name: string; points: number; won?: boolean }[]) {
+  if (results[0]?.won) return `${results[0].name} atrapó la snitch y gana la ronda`;
   const top = results.filter((r) => r.points === results[0]?.points);
   if (!top.length || top[0].points === 0) return 'Nadie sumó puntos';
   return top.length === 1 ? `${top[0].name} gana la ronda` : `Empate: ${top.map((r) => r.name).join(' y ')}`;
@@ -327,14 +367,17 @@ function PlayerHand({ seat, game }: { seat: Seat; game: Game }) {
   );
 }
 
-function Correct({ game, seat, placement, onMark, onPlace }: {
+function Correct({ game, seat, placement, onMark, onSnitch, onPlace }: {
+  onSnitch: () => void;
   game: Game;  seat: Seat; placement: boolean; onMark: (i: number, m: Mark) => void; onPlace: (n: number | null) => void;
 }) {
   return (
     <details>
       <summary>Corregir resultado</summary>
       {seat.hand.map((c, i) => (
-        <div key={i} className="correct"><span>{c.title}</span><MarkButtons value={seat.marks[i]} onMark={(m) => onMark(i, m)} name={c.title} /></div>
+        <div key={i} className="correct"><span>{c.title}</span>{c.kind === 'global'
+          ? <button type="button" onClick={onSnitch}>Atrapó la snitch</button>
+          : <MarkButtons value={seat.marks[i]} onMark={(m) => onMark(i, m)} name={c.title} />}</div>
       ))}
       {placement && <Place game={game} value={seat.place} onPick={onPlace} />}
     </details>

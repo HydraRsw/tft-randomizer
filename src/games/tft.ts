@@ -231,6 +231,31 @@ function makeDuoCarry(data: SetData, hand: Condition[], rng: Rng): Condition | n
   };
 }
 
+/** «A, B y C». */
+const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${/^H?[ií]/i.test(xs.at(-1)!) ? 'e' : 'y'} ${xs.at(-1)}`);
+
+/** Un campeón concreto con objetos concretos. */
+function makeItems(data: SetData, level: Level, hand: Condition[], rng: Rng): Condition | null {
+  const n = Math.min(level, 3);
+  const c = pickChampion(data.champions.filter((x) => x.items.length >= 4 && x.cost <= 5 && (level > 1 || x.cost <= 3)), data, hand, rng);
+  if (!c) return null;
+  // En Locura, la mitad de las veces la build es la de alguien con el papel contrario.
+  const odd = level === 4 && rng() < 0.5;
+  const model = odd ? pick(data.champions.filter((x) => x.tank !== c.tank && x.items.length >= 4), rng) : c;
+  const pool = model.items.filter((i) => !odd || !c.items.slice(0, 6).includes(i)).slice(0, 6);
+  if (pool.length < n) return null;
+  const build: typeof pool = [];
+  while (build.length < n) build.push(pick(pool.filter((i) => !build.includes(i)), rng));
+  const top = level === 4 && !odd;
+  const names = list(build.map((i) => i.name));
+  return {
+    kind: 'items', level, icon: c.icon, bans: [], images: build.map((i) => ({ src: i.icon, alt: i.name })),
+    needs: [c.id, cost(c.cost), ITEMS, 'g:h-build', ...(top ? [TOP] : [])],
+    title: n === 1 ? `${c.name} con ${names}` : `Build ${odd ? 'absurda ' : ''}de ${c.name}`,
+    detail: `Termina con ${names} en ${c.name} (coste ${c.cost})${top ? ', entre los 4 primeros' : ''}.`,
+  };
+}
+
 function makeFeat(data: SetData, level: Level, hand: Condition[], rng: Rng): Condition | null {
   if (level < 3) return null;
   const list = FEATS.filter((f) => f.level === level);
@@ -287,7 +312,7 @@ function kindsFor(slot: number, level: Level, o: Options): Kind[] {
   const dynamic = o.champions || o.rules;
   const add = (on: boolean, ...k: Kind[]) => on && kinds.push(...k);
   if (slot !== 2) {
-    add(o.champions, 'star', 'carry');
+    add(o.champions, 'star', 'carry', 'items', 'items');
     // En lo difícil manda lo que se hace durante la partida, no solo juntar copias.
     if (level >= 3 && dynamic) kinds.push(...Array<Kind>(level === 4 ? 6 : 4).fill('feat'));
   }
@@ -378,6 +403,7 @@ function draw(data: SetData, o: Options, slot: number, level: Level, hand: Condi
     case 'carry': return makeCarry(data, level, hand, rng);
     case 'banTrait': return makeBanTrait(data, level, rng);
     case 'banCost': return makeBanCost(level, rng);
+    case 'items': return makeItems(data, level, hand, rng);
     case 'feat': return makeFeat(data, level, hand, rng);
     case 'rule': return makeRule(level, rng);
     default: return null;

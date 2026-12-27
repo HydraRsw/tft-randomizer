@@ -9,6 +9,7 @@ for (const name of ['tft-static-es_mx.json', 'mt-traits.json', 'mt-uip.json']) {
     data = {
       set: data.set,
       traits: data.traits.map(({ apiName, name, icon, effects }) => ({ apiName, name, icon, effects })),
+      items: data.items.filter((i) => i.tags?.includes('core')).map(({ apiName, name, icon, composition, tags }) => ({ apiName, name, icon, composition, tags })),
       champions: data.champions.map(({ apiName, name, cost, traits, icon }) => ({ apiName, name, cost, traits, icon })),
     };
   }

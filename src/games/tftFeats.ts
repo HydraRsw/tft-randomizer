@@ -38,7 +38,7 @@ export const RULES: TftText[] = [
   { level: 4, title: 'Primera oferta', detail: 'Compra siempre el primer campeón de cada tienda mientras te alcance.', needs: [SHOP] },
   { level: 4, title: 'Aumentos prestados', detail: 'Otra persona de la sala elige todos tus aumentos.', needs: [AUGMENT] },
   { level: 4, title: 'Carrusel ajeno', detail: 'Otra persona de la sala elige a quién agarras en cada carrusel.', needs: [CAROUSEL] },
-  { level: 4, title: 'Manos rápidas', detail: 'Haz todos tus cambios en los primeros 10 segundos de cada ronda.' },
+  { level: 2, title: 'Manos rápidas', detail: 'Haz todos tus cambios en los primeros 10 segundos de cada ronda.' },
   { level: 4, title: 'Puerta giratoria', detail: 'Cambia al menos un campeón de tu tablero en cada ronda desde la 3-1.', needs: [SWITCH] },
 ];
 

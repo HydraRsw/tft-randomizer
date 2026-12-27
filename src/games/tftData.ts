@@ -10,7 +10,10 @@ export interface Champion {
   id: string; name: string; cost: number; icon: string; traits: string[];
   /** En partidas reales lleva sobre todo objetos defensivos. */
   tank: boolean;
+  /** Objetos completos que más lleva, del más usado al menos. */
+  items: Item[];
 }
+export interface Item { id: string; name: string; icon: string }
 export interface Trait {
   id: string;
   name: string;
@@ -26,7 +29,8 @@ export interface SetData { set: number; traits: Trait[]; champions: Champion[] }
 
 interface RawTrait { apiName: string; name: string; icon: string; effects: { minUnits: number }[] | null }
 interface RawChampion { apiName: string; name: string; cost: number; icon: string; traits: string[] }
-export interface RawSet { set: number; traits: RawTrait[]; champions: RawChampion[] }
+interface RawItem { apiName: string; name: string; icon: string; composition?: string[] | null; tags?: string[] | null }
+export interface RawSet { items?: RawItem[]; set: number; traits: RawTrait[]; champions: RawChampion[] }
 export interface RawStats { results: { trait: string; places: number[] }[] }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -48,10 +52,15 @@ export interface RawItems { units: Record<string, { items: { itemName: string }[
 const DEFENSIVE = /Gargoyle|SpiritVisage|Evenshroud|ProtectorsVow|Sunfire|Warmogs|Steadfast|DragonsClaw|Bramble|Redemption|Crownguard|AdaptiveHelm/;
 
 export function buildSet(raw: RawSet, stats: RawStats | null, items: RawItems | null = null): SetData {
+  // Solo lo que se fabrica con dos componentes normales: sin coronas, emblemas ni guantes que dan objetos al azar.
+  const craftable = new Map((raw.items ?? [])
+    .filter((i) => i.tags?.includes('core') && i.composition?.length === 2 && !i.composition.some((x) => /Spatula|FryingPan/.test(x)) && !/ThiefsGloves/.test(i.apiName))
+    .map((i): [string, Item] => [i.apiName, { id: i.apiName, name: i.name, icon: i.icon }]));
+  const itemsOf = (id: string) => (items?.units[id]?.items ?? []).flatMap((i) => craftable.get(i.itemName) ?? []);
   const isTank = (id: string) => (items?.units[id]?.items ?? []).filter((i) => DEFENSIVE.test(i.itemName)).length >= 5;
   const champions = raw.champions
     .filter((c) => c.traits.length > 0)
-    .map((c): Champion => ({ id: c.apiName, name: c.name, cost: c.cost, icon: c.icon, traits: c.traits, tank: isTank(c.apiName) }));
+    .map((c): Champion => ({ id: c.apiName, name: c.name, cost: c.cost, icon: c.icon, traits: c.traits, tank: isTank(c.apiName), items: itemsOf(c.apiName) }));
   const games = new Map((stats?.results ?? []).map((r) => [r.trait, sum(r.places)]));
   const top = Math.max(0, ...games.values());
 

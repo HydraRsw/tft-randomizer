@@ -27,6 +27,7 @@ export function OptionsForm({ game, players, value, onChange, onGame }: {
         <GamePicker value={game.id} onPick={onChange && onGame} players={players} />
       </div>
       {game.note && <p className="muted">{game.note}</p>}
+      {choice('Rondas', value.rounds ?? 0, [[3, '3'], [5, '5'], [7, '7'], [10, '10'], [0, 'Sin límite']], 'rounds')}
       {choice('Dificultad', value.mode, MODES, 'mode')}
       {choice('Condiciones por jugador', value.count, [[1, '1'], [2, '2'], [3, '3'], [4, '4']], 'count')}
       {choice('Cambios por jugador', value.rerolls, [[0, '0'], [1, '1'], [2, '2'], [3, '3']], 'rerolls')}
