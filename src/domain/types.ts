@@ -5,7 +5,7 @@ export type Tier = Level | 5;
 export type Mode = 'chill' | 'normal' | 'caos' | 'infierno';
 
 export type Kind =
-  | 'trait' | 'duo' | 'unique' | 'star' | 'carry' | 'banTrait' | 'banCost' | 'rule'
+  | 'trait' | 'duo' | 'unique' | 'star' | 'carry' | 'banTrait' | 'banCost' | 'rule' | 'feat'
   | 'agent' | 'weapon' | 'banWeapon' | 'limit' | 'goal'
   | 'global';
 

@@ -1,7 +1,7 @@
 // Copia local de los datos de lolbuilds. Solo se usa si la fuente en vivo no responde.
 import { writeFile } from 'node:fs/promises';
 const BASE = 'https://raw.githubusercontent.com/HydraRsw/lolbuilds/gh-pages/data/';
-for (const name of ['tft-static-es_mx.json', 'mt-traits.json']) {
+for (const name of ['tft-static-es_mx.json', 'mt-traits.json', 'mt-uip.json']) {
   const res = await fetch(BASE + name);
   if (!res.ok) throw new Error(`${name}: ${res.status}`);
   let data = await res.json();

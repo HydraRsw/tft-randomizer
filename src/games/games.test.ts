@@ -9,14 +9,14 @@ import { withKeys } from './abilityKeys';
 import { FIGHTERS } from './smashFighters';
 import { MOVES, challengesOf, fighterChallenges, smashCount, smashEngine } from './smash';
 import { tftEngine } from './tft';
-import { buildSet, type RawSet, type RawStats } from './tftData';
+import { buildSet, type RawSet, type RawItems, type RawStats } from './tftData';
 import { swiftplayEngine, valorantEngine, type ValorantData } from './valorant';
 import { CHANGES, SWIFTPLAY } from './swiftplayTexts';
 import { GLOBALS, GOALS, LIMITS, RULES, SKILLS } from './valorantTexts';
 import { challengesFor } from './weaponChallenges';
 
 const read = <T,>(f: string) => JSON.parse(readFileSync(`public/data/${f}`, 'utf8')) as T;
-const data = buildSet(read<RawSet>('tft-static-es_mx.json'), read<RawStats>('mt-traits.json'));
+const data = buildSet(read<RawSet>('tft-static-es_mx.json'), read<RawStats>('mt-traits.json'), read<RawItems>('mt-uip.json'));
 const tft = tftEngine(data);
 const raw = read<ValorantData>('valorant.json');
 const valorant = valorantEngine(raw);
@@ -61,6 +61,31 @@ describe('reparto', () => {
     // Pentakill tiene 7 campeones y dos son Coloso, que se activa con 2.
     expect(fits(tft, c(ban('Coloso')), [c(want('Pentakill', 7))])).toBe(false);
     expect(fits(tft, c(ban('Coloso')), [c(want('Pentakill', 5))])).toBe(true);
+  });
+  it('tft: nunca pide de carry ni de MVP a un tanque', () => {
+    const tanks = data.champions.filter((c) => c.tank);
+    expect(tanks.length).toBeGreaterThan(10);
+    expect(tanks.map((c) => c.name)).toContain('Leona');
+    expect(data.champions.find((c) => c.name === 'Jinx')!.tank).toBe(false);
+    const rng = rngOf(4);
+    for (let i = 0; i < 150; i++) for (const c of dealAll(tft, { ...BASE, mode: 'infierno' }, [{ pid: 'a' }], rng).a) {
+      if (/^(Relevo|Dupla)|MVP$/.test(c.title)) for (const t of tanks) expect(c.needs).not.toContain(t.id);
+    }
+  });
+  it('tft: las manos caben en un tablero aunque se apague todo', () => {
+    const o = { ...BASE, count: 4, champions: false, restrictions: false, rules: false };
+    const rng = rngOf(8);
+    for (const mode of ['chill', 'normal', 'caos', 'infierno'] as Mode[]) for (let i = 0; i < 40; i++) expect(() => dealAll(tft, { ...o, mode }, pids, rng)).not.toThrow();
+  });
+  it('tft: en Locura casi todo es dinámico, no solo 3 estrellas', () => {
+    for (const mode of ['caos', 'infierno'] as Mode[]) {
+      const rng = rngOf(21);
+      const memory = new Memory();
+      const seconds = Array.from({ length: 40 }, () => Object.values(dealAll(tft, { ...BASE, mode }, pids, rng, memory)).map((h) => h[1])).flat();
+      const stars = seconds.filter((c) => /3 estrellas/.test(c.title)).length / seconds.length;
+      expect(stars, mode).toBeLessThan(0.2);
+      expect(seconds.filter((c) => c.kind === 'feat').length / seconds.length, mode).toBeGreaterThan(0.55);
+    }
   });
   it('caos es claramente más difícil que normal', () => {
     for (const engine of [tft, valorant, swift, smashEngine]) {
@@ -203,7 +228,7 @@ describe('reparto', () => {
   it('reparte aunque se apaguen todos los tipos extra', () => {
     const o = { ...BASE, count: 4, champions: false, restrictions: false, rules: false };
     const kinds = new Set(Object.values(dealAll(tft, o, pids, rngOf(3))).flat().map((c) => c.kind));
-    expect([...kinds].every((k) => ['trait', 'duo', 'unique'].includes(k))).toBe(true);
+    expect([...kinds].every((k) => ['trait', 'duo', 'unique', 'feat'].includes(k))).toBe(true);
   });
   it('un cambio nunca devuelve la misma condición', () => {
     const rng = rngOf(9);

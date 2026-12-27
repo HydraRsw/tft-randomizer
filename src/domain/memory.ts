@@ -14,10 +14,13 @@ function traits(c: Condition): [key: string, weight: number][] {
   // «Judge: 4 bajas»: también cuenta el reto por sí solo, sin importar el número.
   const cut = c.title.indexOf(': ');
   if (cut > 0) out.push([`r:${c.title.slice(cut + 2).replace(/\d+/g, '#')}`, 2]);
+  // Hay miles de parejas a 3 estrellas: sin esto siempre parecerían nuevas.
+  if (c.kind === 'star' || c.kind === 'carry') out.push([`k:${c.kind}`, 2]);
   for (const n of [...c.needs, ...c.bans]) {
     if (/^(cost|cat|mv):/.test(n) || BROAD.has(n)) continue;
     // Misma familia (sonido, caminar, bajas…) o mismo agente, arma o trait.
-    out.push([n, TIRING.has(n) ? 1 : 3]);
+    // «g:h-» son moldes con miles de variantes: que se repita el molde apenas se nota.
+    out.push([n, TIRING.has(n) ? 1 : n.startsWith('g:h-') ? 10 : 3]);
   }
   return out;
 }

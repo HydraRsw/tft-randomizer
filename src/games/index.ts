@@ -50,7 +50,7 @@ export const GAMES: Record<GameId, Game> = {
     id: 'tft', name: 'TFT', max: 8, load: loadTft,
     toggles: {
       distinct: ['Traits principales distintos', 'Nadie recibe el mismo trait principal que otro.'],
-      champions: ['Campeones', 'Un campeón a cierto nivel de estrellas o con 3 objetos.'],
+      champions: ['Campeones', 'Estrellas, objetos y, en lo difícil, relevos, rachas y cambios de composición.'],
       restrictions: ['Prohibiciones', 'Traits o costes que no puedes usar.'],
       rules: ['Reglas de partida', 'Oro, aumentos, niveles y posición.'],
       placement: ['Sumar el puesto', 'El 1.º suma 8 puntos y el 8.º suma 1.'],

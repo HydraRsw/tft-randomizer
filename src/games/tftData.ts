@@ -6,7 +6,11 @@ import type { Level } from '../domain/types';
  */
 
 export interface Step { n: number; level: Level }
-export interface Champion { id: string; name: string; cost: number; icon: string; traits: string[] }
+export interface Champion {
+  id: string; name: string; cost: number; icon: string; traits: string[];
+  /** En partidas reales lleva sobre todo objetos defensivos. */
+  tank: boolean;
+}
 export interface Trait {
   id: string;
   name: string;
@@ -38,10 +42,16 @@ function levelOf(share: number | null, n: number, stars: boolean): Level {
   return level;
 }
 
-export function buildSet(raw: RawSet, stats: RawStats | null): SetData {
+/** Los objetos más usados de cada campeón. */
+export interface RawItems { units: Record<string, { items: { itemName: string }[] }> }
+
+const DEFENSIVE = /Gargoyle|SpiritVisage|Evenshroud|ProtectorsVow|Sunfire|Warmogs|Steadfast|DragonsClaw|Bramble|Redemption|Crownguard|AdaptiveHelm/;
+
+export function buildSet(raw: RawSet, stats: RawStats | null, items: RawItems | null = null): SetData {
+  const isTank = (id: string) => (items?.units[id]?.items ?? []).filter((i) => DEFENSIVE.test(i.itemName)).length >= 5;
   const champions = raw.champions
     .filter((c) => c.traits.length > 0)
-    .map((c): Champion => ({ id: c.apiName, name: c.name, cost: c.cost, icon: c.icon, traits: c.traits }));
+    .map((c): Champion => ({ id: c.apiName, name: c.name, cost: c.cost, icon: c.icon, traits: c.traits, tank: isTank(c.apiName) }));
   const games = new Map((stats?.results ?? []).map((r) => [r.trait, sum(r.places)]));
   const top = Math.max(0, ...games.values());
 
@@ -76,11 +86,12 @@ async function json<T>(url: string): Promise<T> {
 }
 
 async function from(base: string): Promise<SetData> {
-  const [raw, stats] = await Promise.all([
+  const [raw, stats, items] = await Promise.all([
     json<RawSet>(`${base}tft-static-es_mx.json`),
     json<RawStats>(`${base}mt-traits.json`).catch(() => null),
+    json<RawItems>(`${base}mt-uip.json`).catch(() => null),
   ]);
-  const data = buildSet(raw, stats);
+  const data = buildSet(raw, stats, items);
   if (data.traits.length < 10) throw new Error('Datos incompletos');
   return data;
 }

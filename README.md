@@ -39,7 +39,7 @@ Cada navegador recuerda las últimas 400 condiciones que vio salir (`src/domain/
 
 Si una fuente no responde se usa la copia de `public/data` (se renueva con `npm run snapshot`).
 
-Las reglas y objetivos escritos a mano están en `src/games/tft.ts` y `src/games/valorantTexts.ts` (los retos con armas, en `src/games/weaponChallenges.ts`); lo que cambia en Swiftplay, en `src/games/swiftplayTexts.ts`. Para añadir otro juego, crea su motor en `src/games` y regístralo en `src/games/index.ts`.
+Las reglas y objetivos escritos a mano están en `src/games/tftFeats.ts` y `src/games/valorantTexts.ts` (los retos con armas, en `src/games/weaponChallenges.ts`); lo que cambia en Swiftplay, en `src/games/swiftplayTexts.ts`. Para añadir otro juego, crea su motor en `src/games` y regístralo en `src/games/index.ts`.
 
 ## Salas
 

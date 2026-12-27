@@ -68,7 +68,7 @@ export interface Limits {
 }
 
 /** Si el modo no deja salida, se relaja antes que repetir o contradecir. */
-const FALLBACK: Record<Mode, Mode[]> = { chill: ['normal'], normal: [], caos: ['normal'], infierno: ['caos', 'normal'] };
+const FALLBACK: Record<Mode, Mode[]> = { chill: ['normal', 'caos'], normal: ['caos'], caos: ['normal'], infierno: ['caos', 'normal'] };
 
 /** Saca una condición para un hueco: de esa dificultad, la que lleve más tiempo sin salir. */
 export function drawFor(engine: Engine, o: Options, slot: number, others: Condition[], limits: Limits, rng: Rng = Math.random): Condition {

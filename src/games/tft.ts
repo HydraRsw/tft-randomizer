@@ -1,45 +1,19 @@
 import { pick, type Engine, type Rng } from '../domain/deal';
 import type { Condition, Kind, Level, Options } from '../domain/types';
+import { FEATS, GOLD, BARE, ITEMS, MANY, RULES, SELL, SHOP, STREAK, TOP, XP } from './tftFeats';
 import { loadSet, type Champion, type SetData, type Trait } from './tftData';
-
-// Dos condiciones con la misma etiqueta se pisan y no salen juntas.
-const TOP = 'g:puesto', XP = 'g:nivel', GOLD = 'g:oro', SHOP = 'g:tienda', AUGMENT = 'g:aumento', ITEMS = 'g:objetos', BARE = 'g:sin-objetos';
-
-const RULES: { level: Level; title: string; detail: string; needs?: string[] }[] = [
-  { level: 1, title: 'Sin rerolls en la fase 2', detail: 'No actualices la tienda hasta que empiece la 3-1.', needs: [SHOP] },
-  { level: 1, title: 'Compra todo el primer turno', detail: 'En la 2-1 gasta todo tu oro en campeones.' },
-  { level: 1, title: 'Primer aumento a ciegas', detail: 'Elige el aumento del medio sin cambiar ninguno.', needs: [AUGMENT] },
-  { level: 2, title: 'Aumentos sin cambiar', detail: 'No uses ningún reroll de aumentos en toda la partida.', needs: [AUGMENT] },
-  { level: 2, title: 'Ahorrador', detail: 'Llega a 50 de oro antes de que empiece la fase 4.', needs: [GOLD] },
-  { level: 2, title: 'Seis atributos', detail: 'Termina con 6 atributos activos o más a la vez.' },
-  { level: 2, title: 'Carry al frente', detail: 'Tu carry empieza cada combate en la primera fila.' },
-  { level: 2, title: 'Sin espiar', detail: 'No mires el tablero de ningún rival en toda la partida.' },
-  { level: 2, title: 'Las sobras', detail: 'En cada carrusel llévate al campeón de menor coste que quede.' },
-  { level: 3, title: 'Racha perdida', detail: 'Pierde todos los combates contra jugadores de la fase 2.' },
-  { level: 3, title: 'Nivel congelado', detail: 'No pases de nivel 7 en toda la partida.', needs: [XP] },
-  { level: 3, title: 'Todo a mano', detail: 'Nunca actualices la tienda pagando oro.', needs: [SHOP] },
-  { level: 3, title: 'Forja cerrada', detail: 'No completes ningún objeto antes de la 4-1.', needs: [BARE] },
-  { level: 3, title: 'Banca corta', detail: 'Nunca tengas más de 3 campeones en la banca.' },
-  { level: 3, title: 'Top 4 obligatorio', detail: 'Termina entre los 4 primeros.', needs: [TOP] },
-  { level: 4, title: 'Sin ahorros', detail: 'Empieza cada ronda con menos de 10 de oro desde la 3-1.', needs: [GOLD] },
-  { level: 4, title: 'Nada se vende', detail: 'No vendas ningún campeón en toda la partida.' },
-  { level: 4, title: 'Sin comprar experiencia', detail: 'Sube solo con la experiencia que dan las rondas.', needs: [XP] },
-  { level: 4, title: 'Top 2 o nada', detail: 'Termina primero o segundo.', needs: [TOP] },
-  { level: 4, title: 'Al borde', detail: 'Baja de 20 de vida y aun así termina entre los 4 primeros.', needs: [TOP] },
-  { level: 4, title: 'Banca vacía', detail: 'Empieza cada combate sin campeones en la banca desde la 3-1.' },
-];
 
 const GLOBALS: Condition[] = ([
   ['Coste 5 a 3 estrellas', 'Pon un campeón de coste 5 a 3 estrellas en tu tablero.', ['cost:5']],
   ['Dos de coste 4 a 3 estrellas', 'Ten a la vez 2 campeones de coste 4 a 3 estrellas.', ['cost:4']],
-  ['Invicto', 'Queda primero sin perder ningún combate contra otro jugador.', [TOP]],
+  ['Invicto', 'Queda primero sin perder ningún combate contra otro jugador.', [TOP, STREAK]],
   ['Intocable', 'Queda primero con 90 de vida o más.', [TOP]],
   ['A puño limpio', 'Queda primero sin equipar ningún objeto en toda la partida.', [TOP, BARE], [ITEMS]],
   ['Todos a 3 estrellas', 'Termina con 7 campeones o más a 3 estrellas.', []],
   ['Nivel 10 exprés', 'Llega a nivel 10 antes de la 5-5.', [], [XP]],
   ['Prismático y campeón', 'Activa un atributo en su nivel prismático y queda primero.', [TOP]],
-  ['Coleccionista', 'Termina con 12 atributos activos a la vez.', []],
-  ['Quince seguidas', 'Gana 15 combates seguidos.', []],
+  ['Coleccionista', 'Termina con 12 atributos activos a la vez.', [MANY]],
+  ['Quince seguidas', 'Gana 15 combates seguidos.', [STREAK]],
   ['Millonario', 'Queda primero con 100 de oro guardados.', [TOP, GOLD]],
   ['Sin tocar la tienda', 'Queda primero sin pagar ni una actualización de la tienda.', [TOP, SHOP]],
   ['Resurrección', 'Baja a 5 de vida o menos y aun así queda primero.', [TOP]],
@@ -63,6 +37,10 @@ const TWISTS: { fits: (t: Trait, n: number) => boolean; title: string; detail: s
   { fits: (t, n) => !t.stars && n <= t.champions.length, title: 'sin emblemas', detail: 'Solo cuentan campeones que ya traen el atributo.' },
   { fits: (t, n) => !t.stars && n <= 5, title: 'a 2 estrellas', detail: 'Todos los campeones que cuenten tienen que estar a 2 estrellas o más.' },
   { fits: (t, n) => !t.stars && n <= 5, title: 'antes de la 5-1', detail: 'Actívalo antes de que empiece la 5-1 y mantenlo hasta el final.' },
+  { fits: () => true, title: 'y racha de 4', detail: 'Gana 4 combates seguidos contra jugadores con el atributo activo.', needs: [STREAK] },
+  { fits: () => true, title: 'contra el primero', detail: 'Con el atributo activo, derrota a quien vaya primero en ese momento.', needs: ['g:duelo'] },
+  { fits: () => true, title: 'con carry de fuera', detail: 'Actívalo en el tablero final, pero tu carry con 3 objetos no puede ser de ese atributo.', needs: [ITEMS] },
+  { fits: (t, n) => !t.stars && n <= 6, title: 'de ida y vuelta', detail: 'Actívalo, desactívalo durante una ronda entera y termina con él activo otra vez.' },
 ];
 
 function makeTrait(data: SetData, level: Level, rng: Rng): Condition | null {
@@ -101,6 +79,9 @@ function makeDuo(data: SetData, level: Level, rng: Rng): Condition | null {
   };
 }
 
+/** «Yasuo e Illaoi», no «Yasuo y Illaoi». */
+const and = (a: string, b: string) => `${a} ${/^H?[ií]/i.test(b) ? 'e' : 'y'} ${b}`;
+
 const traitIds = (data: SetData, c: Champion) =>
   data.traits.filter((t) => c.traits.includes(t.name)).map((t) => t.id);
 
@@ -125,14 +106,14 @@ function pickChampion(pool: Champion[], data: SetData, hand: Condition[], rng: R
 }
 
 function makeStar(data: SetData, level: Level, hand: Condition[], rng: Rng): Condition | null {
-  if (level === 4 && rng() < 0.6) {
+  if (level === 4 && rng() < 0.4) {
     const pool = data.champions.filter((x) => x.cost <= 3);
     const a = pickChampion(pool, data, hand, rng);
     const b = a && pickChampion(pool.filter((x) => x.id !== a.id), data, hand, rng);
     if (!a || !b) return null;
     return {
       kind: 'star', level, icon: a.icon, needs: [a.id, b.id, ...new Set([cost(a.cost), cost(b.cost)])], bans: [],
-      title: `${a.name} y ${b.name} a 3 estrellas`,
+      title: `${and(a.name, b.name)} a 3 estrellas`,
       detail: `Costes ${a.cost} y ${b.cost}. Los dos tienen que estar en el tablero final.`,
     };
   }
@@ -165,6 +146,100 @@ function makeCarry(data: SetData, level: Level, hand: Condition[], rng: Rng): Co
   };
 }
 
+/** Prohibido toda la partida; un cambio de composición lo necesita al principio. */
+const never = (t: Trait) => `nunca:${t.id}`;
+
+/** Empieza con un atributo y termina con otro. */
+function makePivot(data: SetData, level: Level, rng: Rng): Condition | null {
+  const plain = data.traits.filter((t) => !t.unique && !t.stars);
+  // El primero tiene que poder salir pronto: con campeones baratos.
+  const starts = plain.filter((t) => t.steps[0].n > 1 && t.steps[0].n <= 3 && t.champions.filter((c) => c.cost <= 3).length >= t.steps[0].n);
+  const ends = plain.flatMap((t) => t.steps.filter((x) => (level === 4 ? x.n >= 4 && x.n <= 6 : x.n === 3 || x.n === 2) && x.n <= t.champions.length).map((x) => ({ t, n: x.n })));
+  if (!starts.length || !ends.length) return null;
+  const from = pick(starts, rng);
+  const { t: to, n } = pick(ends, rng);
+  if (from.id === to.id || !reachable(to.champions, n, [], [from])) return null;
+  return {
+    kind: 'feat', level, icon: to.icon, counts: [n], needs: [to.id, 'g:h-pivote', 'g:cambio'], bans: [from.id, never(from), SELL],
+    title: `De ${from.name} a ${to.name}`,
+    detail: `Ten ${label(from, from.steps[0].n)} activo en la fase 3 y termina con ${label(to, n)} y sin ${from.name}.`,
+  };
+}
+
+/** Un carry barato al principio y otro caro al final. */
+function makeRelay(data: SetData, hand: Condition[], rng: Rng): Condition | null {
+  const early = data.champions.filter((c) => c.cost <= 2 && !c.tank);
+  const late = pickChampion(data.champions.filter((c) => (c.cost === 4 || c.cost === 5) && !c.tank), data, hand, rng);
+  if (!early.length || !late) return null;
+  const first = pick(early, rng);
+  return {
+    kind: 'feat', level: 4, icon: late.icon, needs: [late.id, cost(first.cost), cost(late.cost), ITEMS, 'g:h-relevo'], bans: [SELL],
+    title: `Relevo: ${first.name} por ${late.name}`,
+    detail: `En la fase 3 tu carry es ${first.name}, con 2 objetos o más. Termina con ${late.name} de carry, con 3 objetos.`,
+  };
+}
+
+/** Que un campeón concreto sea el que más daño hace. */
+function makeMvp(data: SetData, level: Level, hand: Condition[], rng: Rng): Condition | null {
+  const c = pickChampion(data.champions.filter((x) => (level === 4 ? x.cost <= 2 : x.cost === 3 || x.cost === 4) && !x.tank), data, hand, rng);
+  if (!c) return null;
+  const n = level === 4 ? 4 : 3;
+  return {
+    kind: 'feat', level, icon: c.icon, needs: [c.id, cost(c.cost), 'g:h-mvp'], bans: [],
+    title: `${c.name}, MVP`,
+    detail: `Desde la 4-1, ${c.name} (coste ${c.cost}) es quien más daño hace de tu equipo en ${n} combates contra jugadores.`,
+  };
+}
+
+/** Un campeón caro mucho antes de lo normal. */
+function makeEarly(data: SetData, level: Level, rng: Rng): Condition | null {
+  const pool = data.champions.filter((x) => x.cost === (level === 4 ? 5 : 4));
+  if (!pool.length) return null;
+  const c = pick(pool, rng);
+  const when = level === 4 ? '4-5' : '4-1';
+  return {
+    kind: 'feat', level, icon: c.icon, needs: [`pronto:${c.id}`, cost(c.cost), 'g:h-pronto'], bans: [XP],
+    title: `${c.name} antes de la ${when}`,
+    detail: `Pon a ${c.name} (coste ${c.cost}) en tu tablero antes de que empiece la ${when} y gana ese combate.`,
+  };
+}
+
+/** Subir un atributo escalón a escalón durante la partida. */
+function makeLadder(data: SetData, rng: Rng): Condition | null {
+  const options = data.traits.filter((t) => !t.unique && !t.stars && t.steps.length >= 3 && t.steps[2].n <= Math.min(6, t.champions.length));
+  if (!options.length) return null;
+  const t = pick(options, rng);
+  const [a, b, c] = t.steps.map((x) => x.n);
+  return {
+    kind: 'feat', level: 4, icon: t.icon, counts: [c], needs: [t.id, 'g:h-escalera'], bans: [],
+    title: `Escalera de ${t.name}`,
+    detail: `Activa ${a}, ${b} y ${c} ${t.name}, en ese orden y cada uno en una fase distinta.`,
+  };
+}
+
+/** Dos carries del mismo atributo, los dos cargados de objetos. */
+function makeDuoCarry(data: SetData, hand: Condition[], rng: Rng): Condition | null {
+  const pool = data.champions.filter((c) => c.cost <= 4 && !c.tank);
+  const a = pickChampion(pool, data, hand, rng);
+  const mates = a ? pool.filter((c) => c.id !== a.id && c.traits.some((x) => a.traits.includes(x))) : [];
+  if (!a || !mates.length) return null;
+  const b = pick(mates, rng);
+  return {
+    kind: 'feat', level: 4, icon: a.icon, needs: [a.id, b.id, ...new Set([cost(a.cost), cost(b.cost)]), ITEMS, TOP, 'g:h-dupla'], bans: [],
+    title: `Dupla: ${and(a.name, b.name)}`,
+    detail: 'Los dos terminan con 3 objetos completos cada uno, y tú entre los 4 primeros.',
+  };
+}
+
+function makeFeat(data: SetData, level: Level, hand: Condition[], rng: Rng): Condition | null {
+  if (level < 3) return null;
+  const list = FEATS.filter((f) => f.level === level);
+  const made = level === 4
+    ? [() => makePivot(data, level, rng), () => makeRelay(data, hand, rng), () => makeMvp(data, level, hand, rng), () => makeEarly(data, level, rng), () => makeLadder(data, rng), () => makeDuoCarry(data, hand, rng)]
+    : [() => makePivot(data, level, rng), () => makeMvp(data, level, hand, rng), () => makeEarly(data, level, rng)];
+  return rng() < 0.5 ? pick(made, rng)() : { kind: 'feat', icon: '', needs: [], bans: [], ...pick(list, rng) };
+}
+
 function makeBanTrait(data: SetData, level: Level, rng: Rng): Condition | null {
   // Prohibir solo duele si el trait se juega mucho. Los que tienen muchos campeones
   // baratos cuestan más de esquivar, porque salen desde el principio.
@@ -175,8 +250,8 @@ function makeBanTrait(data: SetData, level: Level, rng: Rng): Condition | null {
     const a = pick(common, rng);
     const b = pick(common.filter((t) => t.id !== a.id), rng);
     return {
-      kind: 'banTrait', level, icon: a.icon, needs: [], bans: [a.id, b.id],
-      title: `Prohibidos ${a.name} y ${b.name}`,
+      kind: 'banTrait', level, icon: a.icon, needs: [never(a), never(b)], bans: [a.id, b.id],
+      title: `Prohibidos ${and(a.name, b.name)}`,
       detail: 'No puedes activar ninguno de los dos en toda la partida.',
     };
   }
@@ -184,7 +259,7 @@ function makeBanTrait(data: SetData, level: Level, rng: Rng): Condition | null {
   if (!options.length) return null;
   const t = pick(options, rng);
   return {
-    kind: 'banTrait', level, icon: t.icon, needs: [], bans: [t.id],
+    kind: 'banTrait', level, icon: t.icon, needs: [never(t)], bans: [t.id],
     title: `Prohibido ${t.name}`,
     detail: `No puedes activar ${t.name} en ningún momento de la partida.`,
   };
@@ -206,14 +281,21 @@ function makeRule(level: Level, rng: Rng): Condition | null {
   return options.length ? { kind: 'rule', icon: '', needs: [], bans: [], ...pick(options, rng) } : null;
 }
 
-function kindsFor(slot: number, o: Options): Kind[] {
+function kindsFor(slot: number, level: Level, o: Options): Kind[] {
   if (slot === 0) return ['trait'];
   const kinds: Kind[] = [];
+  const dynamic = o.champions || o.rules;
   const add = (on: boolean, ...k: Kind[]) => on && kinds.push(...k);
-  if (slot === 1) add(o.champions, 'star', 'carry');
-  else if (slot === 2) { add(o.restrictions, 'banTrait', 'banCost'); add(o.rules, 'rule'); }
-  else { add(o.champions, 'star', 'carry'); add(o.restrictions, 'banTrait', 'banCost'); add(o.rules, 'rule'); }
-  if (slot !== 2 || !kinds.length) kinds.push('duo', 'unique');
+  if (slot !== 2) {
+    add(o.champions, 'star', 'carry');
+    // En lo difícil manda lo que se hace durante la partida, no solo juntar copias.
+    if (level >= 3 && dynamic) kinds.push(...Array<Kind>(level === 4 ? 6 : 4).fill('feat'));
+  }
+  if (slot >= 2) { add(o.restrictions, 'banTrait', 'banCost'); add(o.rules, 'rule', 'rule'); }
+  if (slot !== 2 || !kinds.length) kinds.push('duo');
+  // «Juega Country» es poca cosa para lo que vale una condición difícil.
+  if (!kinds.some((k) => k !== 'duo')) kinds.push('unique', 'feat');
+  else if (slot !== 2 && level <= 2) kinds.push('unique');
   return kinds;
 }
 
@@ -236,7 +318,33 @@ function reachable(pool: Champion[], n: number, forced: Champion[], banned: Trai
   return go(0, n);
 }
 
+/** Cuántos campeones hacen falta, más o menos, para juntar todo lo que pide la mano. */
+function boardSize(data: SetData, all: Condition[]): number {
+  const needs = all.flatMap((x) => x.needs);
+  const board = data.champions.filter((c) => needs.includes(c.id));
+  const missing = new Map<string, number>();
+  for (const h of all) for (const [i, count] of (h.counts ?? []).entries()) {
+    const t = data.traits.find((x) => x.id === h.needs[i]);
+    if (t) missing.set(t.name, t.stars ? Math.min(Math.ceil(count / 2), t.champions.length) : count);
+  }
+  for (const c of board) for (const t of c.traits) if (missing.has(t)) missing.set(t, missing.get(t)! - 1);
+  const pool = data.champions.filter((c) => !board.includes(c));
+  let size = board.length;
+  // Se elige siempre al que más atributos pendientes cubre; lo que falte son emblemas.
+  while ([...missing.values()].some((n) => n > 0)) {
+    const gain = (c: Champion) => c.traits.filter((t) => (missing.get(t) ?? 0) > 0).length;
+    const best = pool.reduce<Champion | null>((a, c) => (gain(c) > (a ? gain(a) : 0) ? c : a), null);
+    if (!best) break;
+    pool.splice(pool.indexOf(best), 1);
+    best.traits.forEach((t) => missing.has(t) && missing.set(t, missing.get(t)! - 1));
+    size++;
+  }
+  return size;
+}
+
 function clashes(data: SetData, all: Condition[]): boolean {
+  // Nivel 9 es lo más que se puede pedir sin que la mano sea imposible.
+  if (boardSize(data, all) > 9) return true;
   // Lo prohibido vale toda la partida: tiene que poder cumplirse lo demás sin tocarlo.
   const bans = all.flatMap((x) => x.bans);
   if (bans.length) {
@@ -257,11 +365,11 @@ function clashes(data: SetData, all: Condition[]): boolean {
     }
   }
   // Con pocos niveles no caben tableros grandes ni costes altos.
-  return all.some((x) => x.needs.includes(XP)) && all.some((x) => x.level >= 3 && x.kind !== 'rule' && x.kind !== 'global' && !x.bans.length);
+  return all.some((x) => x.needs.includes(XP)) && all.some((x) => x.level >= 3 && (['trait', 'star', 'carry', 'unique'].includes(x.kind) || !!x.counts));
 }
 
 function draw(data: SetData, o: Options, slot: number, level: Level, hand: Condition[], rng: Rng): Condition | null {
-  const kind = pick(kindsFor(slot, o), rng);
+  const kind = pick(kindsFor(slot, level, o), rng);
   switch (kind) {
     case 'trait': return makeTrait(data, level, rng);
     case 'duo': return makeDuo(data, level, rng);
@@ -270,6 +378,7 @@ function draw(data: SetData, o: Options, slot: number, level: Level, hand: Condi
     case 'carry': return makeCarry(data, level, hand, rng);
     case 'banTrait': return makeBanTrait(data, level, rng);
     case 'banCost': return makeBanCost(level, rng);
+    case 'feat': return makeFeat(data, level, hand, rng);
     case 'rule': return makeRule(level, rng);
     default: return null;
   }
