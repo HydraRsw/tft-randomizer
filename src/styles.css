@@ -7,6 +7,7 @@
   --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 [data-game=valorant], [data-game=swiftplay] { --gold: #ff6670; --glow: #ff8990; --on-gold: #2a0407; }
+[data-game=smash] { --gold: #7cc7ff; --glow: #a5d9ff; --on-gold: #04192a; }
 * { box-sizing: border-box; margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 400 16px/1.45 Barlow, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 h1, h2, h3, .bar-code strong, .results strong { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
@@ -75,6 +76,8 @@ label { font-weight: 500; }
 .hex { --s: 64px; width: var(--s); height: calc(var(--s) * 1.12); flex: none; clip-path: var(--hex); background: var(--tier); display: grid; place-items: center; position: relative; }
 .hex > span { width: calc(100% - 6px); height: calc(100% - 6px); clip-path: var(--hex); background: var(--bg); display: grid; place-items: center; color: var(--tier); font: 700 calc(var(--s) * .45) 'Barlow Condensed', sans-serif; }
 .hex img { width: 52%; height: 52%; object-fit: contain; }
+
+.hex b.long { font-size: .62em; }
 .hex.photo img { width: 100%; height: 100%; object-fit: cover; }
 .hex.gun img { width: 84%; }
 .hex.ban::after { content: ''; position: absolute; left: 12%; right: 12%; top: calc(50% - 2px); height: 4px; background: var(--bad); transform: rotate(-45deg); }

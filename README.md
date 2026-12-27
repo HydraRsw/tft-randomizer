@@ -1,4 +1,4 @@
-# Randomizer de TFT y Valorant
+# Randomizer de TFT, Valorant y Smash
 
 Web para sortear qué tiene que jugar cada uno en Teamfight Tactics (hasta 8 amigos) o Valorant (hasta 10, en partida normal o Swiftplay), con salas en vivo.
 
@@ -22,6 +22,10 @@ Web para sortear qué tiene que jugar cada uno en Teamfight Tactics (hasta 8 ami
 El reto imposible sale uno por ronda, es el mismo para todos y no gasta cambios. Se puede apagar en las reglas.
 
 En TFT, con «Sumar el puesto», el 1.º suma 8 y el 8.º suma 1. En Valorant, ganar suma 5. Las marcas son de confianza: el anfitrión puede corregirlas.
+
+## Smash Ultimate
+
+Los 89 personajes con retos propios, por tipo y generales, más retos por movimiento, prohibiciones, objetivos y reglas. Todo está escrito a mano en `src/games/smashFighters.ts`, `smashTexts.ts` y `smash.ts`, con los términos en inglés. No usa imágenes de Nintendo: cada personaje se muestra con su número.
 
 ## Repeticiones
 

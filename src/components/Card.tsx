@@ -7,10 +7,10 @@ export const LEVELS = { 1: 'Fácil', 2: 'Media', 3: 'Difícil', 4: 'Locura', 5: 
 function Glyph({ c }: { c: Condition }) {
   const [broken, setBroken] = useState(false);
   const shape = ['star', 'carry', 'agent'].includes(c.kind) ? 'photo' : ['weapon', 'banWeapon'].includes(c.kind) ? 'gun' : '';
-  const text = c.kind === 'banCost' ? c.bans[0].slice(5) + (c.bans.length > 1 ? '+' : '') : c.kind === 'global' ? '15' : c.kind === 'goal' ? '★' : !c.icon ? '!' : c.title.replace(/^(Activa|Juega|Prohibidos?|Solo|Sin) (\d+ )?/, '')[0];
+  const text = c.badge ?? (c.kind === 'banCost' ? c.bans[0].slice(5) + (c.bans.length > 1 ? '+' : '') : c.kind === 'global' ? '15' : c.kind === 'goal' ? '★' : !c.icon ? '!' : c.title.replace(/^(Activa|Juega|Prohibidos?|Solo|Sin) (\d+ )?/, '')[0]);
   return (
-    <span className={`hex ${shape} ${c.bans.length ? 'ban' : ''}`} aria-hidden="true">
-      <span>{c.icon && !broken ? <img src={c.icon} alt="" onError={() => setBroken(true)} /> : <b>{text}</b>}</span>
+    <span className={`hex ${shape} ${/^ban/.test(c.kind) ? 'ban' : ''}`} aria-hidden="true">
+      <span>{c.icon && !broken ? <img src={c.icon} alt="" onError={() => setBroken(true)} /> : <b className={text.length > 2 ? 'long' : ''}>{text}</b>}</span>
     </span>
   );
 }

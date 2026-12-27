@@ -6,6 +6,8 @@ import { cleanCode, newCode, newer, score, seatOf } from '../domain/room';
 import type { Mode, PlayerDoc, RoomDoc } from '../domain/types';
 import { GAMES } from '.';
 import { withKeys } from './abilityKeys';
+import { FIGHTERS } from './smashFighters';
+import { MOVES, challengesOf, fighterChallenges, smashCount, smashEngine } from './smash';
 import { tftEngine } from './tft';
 import { buildSet, type RawSet, type RawStats } from './tftData';
 import { swiftplayEngine, valorantEngine, type ValorantData } from './valorant';
@@ -36,7 +38,7 @@ describe('datos', () => {
 });
 
 describe('reparto', () => {
-  for (const [name, engine, n] of [['tft', tft, 8], ['valorant', valorant, 10], ['swiftplay', swift, 10]] as const) {
+  for (const [name, engine, n] of [['tft', tft, 8], ['valorant', valorant, 10], ['swiftplay', swift, 10], ['smash', smashEngine, 8]] as const) {
     for (const mode of ['chill', 'normal', 'caos', 'infierno'] as Mode[]) {
       it(`${name} ${mode}: manos completas, sin contradicciones ni principales repetidas`, () => {
         const all = Array.from({ length: n }, (_, i) => ({ pid: `p${i}` }));
@@ -61,7 +63,7 @@ describe('reparto', () => {
     expect(fits(tft, c(ban('Coloso')), [c(want('Pentakill', 5))])).toBe(true);
   });
   it('caos es claramente más difícil que normal', () => {
-    for (const engine of [tft, valorant, swift]) {
+    for (const engine of [tft, valorant, swift, smashEngine]) {
       const mean = (mode: Mode) => {
         const all = Array.from({ length: 150 }, (_, s) => dealAll(engine, { ...BASE, mode }, [{ pid: 'a' }], rngOf(s)).a.slice(1)).flat();
         return all.reduce((n, x) => n + x.level, 0) / all.length;
@@ -136,7 +138,7 @@ describe('reparto', () => {
     }
   });
   it('el reto imposible es el mismo para todos, va al final y nunca choca con la mano', () => {
-    for (const [engine, n] of [[tft, 8], [valorant, 10], [swift, 10]] as const) {
+    for (const [engine, n] of [[tft, 8], [valorant, 10], [swift, 10], [smashEngine, 8]] as const) {
       expect(new Set(engine.globals.map((g) => g.title)).size).toBe(engine.globals.length);
       const all = Array.from({ length: n }, (_, i) => ({ pid: `p${i}` }));
       for (const global of engine.globals) for (const mode of ['chill', 'normal', 'caos', 'infierno'] as Mode[]) {
@@ -150,7 +152,7 @@ describe('reparto', () => {
     }
   });
   it('los imposibles rotan: no se repite ninguno hasta que salen todos', () => {
-    for (const engine of [tft, valorant, swift]) {
+    for (const engine of [tft, valorant, swift, smashEngine]) {
       const memory = new Memory();
       const rng = rngOf(3);
       const seen = Array.from({ length: engine.globals.length }, () => dealAll(engine, DEFAULTS, pids, rng, memory).p0.at(-1)!.title);
@@ -171,6 +173,21 @@ describe('reparto', () => {
     expect(lines).toContain('Sage: Cura a un compañero con Orbe Curativo (E) en 4 rondas.');
     expect(lines).toContain('Viper: Elimina a un rival disparando a través de uno de tus humos (Q o E).');
     if (process.env.VER) writeFileSync('/tmp/k.txt', [...new Set(lines)].join('\n'));
+  });
+  it('smash: 89 personajes, retos en cada dificultad y más de 1000 condiciones', () => {
+    expect(FIGHTERS).toHaveLength(89);
+    expect(new Set(FIGHTERS.map((f) => f[0])).size).toBe(89);
+    FIGHTERS.forEach(([, name], i) => {
+      const { own, trait, all } = fighterChallenges(i);
+      const every = [...own, ...trait, ...all];
+      expect(new Set(every.map((x) => x.level)).size, name).toBe(4);
+      expect(new Set(every.map((x) => x.title)).size, name).toBe(every.length);
+      for (const x of every) expect([x.title, x.detail].every(Boolean), `${name} ${x.title}`).toBe(true);
+    });
+    for (const m of MOVES) expect(new Set(challengesOf(m).map((c) => c.level)).size, m.name).toBeGreaterThanOrEqual(3);
+    const n = smashCount();
+    if (process.env.VER) writeFileSync('/tmp/n.txt', JSON.stringify(n));
+    expect(n.personajes + n.movimientos + n.otras).toBeGreaterThan(1000);
   });
   it('nunca da un agente que el jugador no tiene', () => {
     const free = raw.agents.slice(0, 5).map((a) => a.id);

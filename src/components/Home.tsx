@@ -77,5 +77,5 @@ export function Home({ invite, busy, error, onCreate, onJoin }: {
 }
 
 export const Legal = () => (
-  <footer>Proyecto de fans, sin relación con Riot Games. Datos: LoL Builds, OP.GG, MetaTFT y Valorant-API.</footer>
+  <footer>Proyecto de fans, sin relación con Riot Games ni Nintendo. Datos: LoL Builds, OP.GG, MetaTFT y Valorant-API.</footer>
 );

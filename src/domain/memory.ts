@@ -15,7 +15,7 @@ function traits(c: Condition): [key: string, weight: number][] {
   const cut = c.title.indexOf(': ');
   if (cut > 0) out.push([`r:${c.title.slice(cut + 2).replace(/\d+/g, '#')}`, 2]);
   for (const n of [...c.needs, ...c.bans]) {
-    if (n.startsWith('cost:') || n.startsWith('cat:') || BROAD.has(n)) continue;
+    if (/^(cost|cat|mv):/.test(n) || BROAD.has(n)) continue;
     // Misma familia (sonido, caminar, bajas…) o mismo agente, arma o trait.
     out.push([n, TIRING.has(n) ? 1 : 3]);
   }

@@ -47,6 +47,7 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
   const here = players.filter((p) => !p.left && !room.kicked.includes(p.pid)).slice(0, game.max);
   const mine = players.find((p) => p.pid === me.pid);
   const isHost = room.host === me.pid;
+  const missing = (mine?.locked ?? []).filter((x) => game.unlock?.owns(x));
   const host = here.find((p) => p.pid === room.host);
   const away = (pid: string) => pid !== me.pid && Date.now() - (seen[pid] ?? link.since) > AWAY;
   const hostGone = !isHost && (!host || away(room.host));
@@ -76,7 +77,7 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
     if (!engine || !mySeat || (!missing && mySeat.used >= room.options.rerolls)) return;
     const old = mySeat.hand[i];
     if (missing) me.locked = [...new Set([...me.locked, old.needs[0]])];
-    // Cambiar de agente es cambiar de agente, no solo de reto.
+    // Cambiar de agente o personaje es cambiar de verdad, no solo de reto.
     const skip = old.kind === 'agent' ? [...me.locked, old.needs[0]] : me.locked;
     const memory = loadMemory(game.id);
     const next = drawFor(engine, room.options, i, mySeat.hand.filter((_, j) => j !== i),
@@ -225,9 +226,12 @@ export function Room({ code, link, onExit }: { code: string; link: RoomLink; onE
               );
             })}
           </ul>
-          {game.id !== 'tft' && room.phase === 'lobby' && !!mine?.locked?.length && (
-            <p className="muted">Marcaste {mine.locked.length} {mine.locked.length === 1 ? 'agente que no tienes' : 'agentes que no tienes'}.{' '}
-              <button type="button" className="quiet" onClick={() => { me.locked = []; link.writePlayer({ ...mine, locked: [] }); }}>Borrar la lista</button>
+          {game.unlock && missing.length > 0 && mine && room.phase === 'lobby' && (
+            <p className="muted">Marcaste {missing.length} {missing.length === 1 ? game.unlock.one : game.unlock.many} que no tienes.{' '}
+              <button type="button" className="quiet" onClick={() => {
+                me.locked = me.locked.filter((x) => !game.unlock!.owns(x));
+                link.writePlayer({ ...mine, locked: me.locked });
+              }}>Borrar la lista</button>
             </p>
           )}
         </section>

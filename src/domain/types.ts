@@ -1,4 +1,4 @@
-export type GameId = 'tft' | 'valorant' | 'swiftplay';
+export type GameId = 'tft' | 'valorant' | 'swiftplay' | 'smash';
 export type Level = 1 | 2 | 3 | 4;
 /** Las dificultades más la del reto global. */
 export type Tier = Level | 5;
@@ -18,6 +18,8 @@ export interface Condition {
   title: string;
   detail: string;
   icon: string;
+  /** Texto corto para el hexágono cuando no hay imagen. */
+  badge?: string;
   /** Lo que pide y lo que prohíbe; sirve para no repetirse ni contradecirse. */
   needs: string[];
   bans: string[];

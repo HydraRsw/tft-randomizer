@@ -52,7 +52,7 @@ export function fits(engine: Engine, c: Condition, hand: Condition[]): boolean {
   const needs = all.flatMap((x) => x.needs);
   if (all.flatMap((x) => x.bans).some((b) => needs.includes(b))) return false;
   if (hand.some((h) => h.title === c.title || (h.kind === c.kind && SOLO.has(c.kind)))) return false;
-  if (c.needs.some((n) => !n.startsWith('cost:') && hand.some((h) => h.needs.includes(n)))) return false;
+  if (c.needs.some((n) => !/^(cost|mv):/.test(n) && hand.some((h) => h.needs.includes(n)))) return false;
   return !engine.clashes?.(all);
 }
 

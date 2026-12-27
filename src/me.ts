@@ -23,9 +23,9 @@ export const me = {
   pid: id(),
   /** Nombre provisional para quien entra por un enlace sin haber escrito el suyo. */
   guest,
-  get game(): GameId { const g = get('tftr.game'); return g === 'valorant' || g === 'swiftplay' ? g : 'tft'; },
+  get game(): GameId { const g = get('tftr.game'); return g === 'valorant' || g === 'swiftplay' || g === 'smash' ? g : 'tft'; },
   set game(v: GameId) { set('tftr.game', v); },
-  /** Agentes de Valorant que este jugador dijo no tener. */
+  /** Agentes de Valorant y personajes de Smash que este jugador dijo no tener. */
   get locked(): string[] { return (get(`tftr.locked${suffix}`) ?? '').split(',').filter(Boolean); },
   set locked(v: string[]) { set(`tftr.locked${suffix}`, v.join(',')); },
   get name() { return get(`tftr.name${suffix}`) ?? ''; },
@@ -33,7 +33,7 @@ export const me = {
 };
 
 /** Valorant y Swiftplay comparten recuerdo: sus retos se parecen. */
-const slotOf = (game: GameId) => `tftr.visto.${game === 'tft' ? 'tft' : 'valorant'}${suffix}`;
+const slotOf = (game: GameId) => `tftr.visto.${game === 'swiftplay' ? 'valorant' : game}${suffix}`;
 
 export function loadMemory(game: GameId): Memory {
   try { return new Memory(JSON.parse(get(slotOf(game)) ?? '[]')); } catch { return new Memory(); }
