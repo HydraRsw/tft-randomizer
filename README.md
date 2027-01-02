@@ -17,7 +17,7 @@ Web para sortear qué tiene que jugar cada uno en Teamfight Tactics (hasta 8 ami
 | Media | 3 |
 | Difícil | 5 |
 | Locura | 8 |
-| Imposible | 15 |
+| Snitch (imposible) | 100 |
 
 El imposible es la snitch dorada: sale una por ronda, igual para todos, y quien la atrape gana la ronda y la cierra al instante. Se puede apagar en las reglas. El anfitrión puede reabrir la última ronda.
 

@@ -162,7 +162,7 @@ function makePivot(data: SetData, level: Level, rng: Rng): Condition | null {
   return {
     kind: 'feat', level, icon: to.icon, counts: [n], needs: [to.id, 'g:h-pivote', 'g:cambio'], bans: [from.id, never(from), SELL],
     title: `De ${from.name} a ${to.name}`,
-    detail: `Ten ${label(from, from.steps[0].n)} activo en la fase 3 y termina con ${label(to, n)} y sin ${from.name}.`,
+    detail: `Ten ${label(from, from.steps[0].n)} activo en la fase 3 y termina con ${label(to, n)} y la sinergia ${from.name} apagada.`,
   };
 }
 
@@ -173,7 +173,7 @@ function makeRelay(data: SetData, hand: Condition[], rng: Rng): Condition | null
   if (!early.length || !late) return null;
   const first = pick(early, rng);
   return {
-    kind: 'feat', level: 4, icon: late.icon, needs: [late.id, cost(first.cost), cost(late.cost), ITEMS, 'g:h-relevo'], bans: [SELL],
+    kind: 'feat', level: 4, icon: late.icon, needs: [late.id, `pronto:${first.id}`, cost(first.cost), cost(late.cost), ITEMS, 'g:h-relevo'], bans: [SELL],
     title: `Relevo: ${first.name} por ${late.name}`,
     detail: `En la fase 3 tu carry es ${first.name}, con 2 objetos o más. Termina con ${late.name} de carry, con 3 objetos.`,
   };
@@ -277,7 +277,7 @@ function makeBanTrait(data: SetData, level: Level, rng: Rng): Condition | null {
     return {
       kind: 'banTrait', level, icon: a.icon, needs: [never(a), never(b)], bans: [a.id, b.id],
       title: `Prohibidos ${and(a.name, b.name)}`,
-      detail: 'No puedes activar ninguno de los dos en toda la partida.',
+      detail: `En toda la partida no puedes meter fichas de ${a.name} ni de ${b.name}, ni activar esas sinergias.`,
     };
   }
   const options = common.filter((t) => (cheap(t) ? 3 : 2) === level);
@@ -286,7 +286,7 @@ function makeBanTrait(data: SetData, level: Level, rng: Rng): Condition | null {
   return {
     kind: 'banTrait', level, icon: t.icon, needs: [never(t)], bans: [t.id],
     title: `Prohibido ${t.name}`,
-    detail: `No puedes activar ${t.name} en ningún momento de la partida.`,
+    detail: `En toda la partida no puedes meter fichas de ${t.name} ni activar la sinergia.`,
   };
 }
 
@@ -297,7 +297,7 @@ function makeBanCost(level: Level, rng: Rng): Condition | null {
   return {
     kind: 'banCost', level, icon: '', needs: [], bans: costs.map(cost),
     title: `Nada de ${what}`,
-    detail: `No pongas ningún campeón de ${what} en el tablero en toda la partida.`,
+    detail: `En toda la partida no puedes meter fichas de ${what} en el tablero.`,
   };
 }
 
@@ -324,9 +324,12 @@ function kindsFor(slot: number, level: Level, o: Options): Kind[] {
   return kinds;
 }
 
-/** ¿Hay `n` campeones de `pool` que, junto a `forced`, no activen nada prohibido? */
-function reachable(pool: Champion[], n: number, forced: Champion[], banned: Trait[]): boolean {
-  const room = banned.map((b) => b.steps[0].n - 1 - forced.filter((c) => c.traits.includes(b.name)).length);
+/**
+ * ¿Hay `n` campeones de `pool` que, junto a `forced`, respeten lo prohibido?
+ * De los atributos en `strict` no cabe ni una ficha; de los demás, las que no los activen.
+ */
+function reachable(pool: Champion[], n: number, forced: Champion[], banned: Trait[], strict: Trait[] = []): boolean {
+  const room = banned.map((b) => (strict.includes(b) ? 0 : b.steps[0].n - 1) - forced.filter((c) => c.traits.includes(b.name)).length);
   if (room.some((r) => r < 0)) return false;
   const go = (i: number, missing: number): boolean => {
     if (missing <= 0) return true;
@@ -377,7 +380,12 @@ function clashes(data: SetData, all: Condition[]): boolean {
     const allowed = (c: Champion) => !bans.includes(cost(c.cost));
     const needs = all.flatMap((x) => x.needs);
     const forced = data.champions.filter((c) => needs.includes(c.id));
-    if (!reachable([], 0, forced, banned)) return true;
+    const strict = banned.filter((t) => needs.includes(never(t)));
+    if (!reachable([], 0, forced, banned, strict)) return true;
+    // Lo que solo se juega un rato tampoco puede ser de un atributo prohibido.
+    const barred = (c: Champion) => strict.some((t) => c.traits.includes(t.name));
+    if (data.champions.some((c) => needs.includes(`pronto:${c.id}`) && barred(c))) return true;
+    if (data.traits.some((t) => bans.includes(never(t)) && t.champions.filter((c) => allowed(c) && !barred(c)).length < t.steps[0].n)) return true;
     for (const h of all) {
       for (const [i, count] of (h.counts ?? []).entries()) {
         const t = data.traits.find((x) => x.id === h.needs[i]);
@@ -385,7 +393,7 @@ function clashes(data: SetData, all: Condition[]): boolean {
         const mine = forced.filter((c) => t.champions.includes(c)).length;
         const n = t.stars ? Math.min(Math.ceil(count / 2), t.champions.length) : count;
         const pool = t.champions.filter((c) => allowed(c) && !forced.includes(c));
-        if (!reachable(pool, n - mine, forced, banned)) return true;
+        if (!reachable(pool, n - mine, forced, banned, strict)) return true;
       }
     }
   }

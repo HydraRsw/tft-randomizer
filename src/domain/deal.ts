@@ -33,7 +33,7 @@ const WEIGHTS: Record<Mode, Weights> = {
   infierno: [0, 0, 0, 1],
 };
 
-export const POINTS: Record<Tier, number> = { 1: 2, 2: 3, 3: 5, 4: 8, 5: 15 };
+export const POINTS: Record<Tier, number> = { 1: 2, 2: 3, 3: 5, 4: 8, 5: 100 };
 
 export const pick = <T,>(xs: readonly T[], rng: Rng): T => xs[Math.floor(rng() * xs.length)];
 

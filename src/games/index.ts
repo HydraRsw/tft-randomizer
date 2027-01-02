@@ -24,7 +24,7 @@ export interface Game {
   };
 }
 
-const GLOBAL: [string, string] = ['Snitch dorada', 'Un reto casi imposible, igual para todos. Quien lo logre gana la ronda al instante.'];
+const GLOBAL: [string, string] = ['Snitch dorada', 'Un reto casi imposible, igual para todos. Quien lo logre gana la ronda al instante y suma 100 puntos.'];
 
 /** Swiftplay es Valorant a 5 rondas: cambia el sorteo, no la sala. */
 const VALORANT = {

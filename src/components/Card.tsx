@@ -8,7 +8,7 @@ function Glyph({ c }: { c: Condition }) {
   const [broken, setBroken] = useState(false);
   // Los retos de TFT llevan el retrato de un campeón o el icono de un atributo.
   const shape = ['star', 'carry', 'items', 'agent'].includes(c.kind) || (c.kind === 'feat' && !/\.svg/.test(c.icon) && c.icon) ? 'photo' : ['weapon', 'banWeapon'].includes(c.kind) ? 'gun' : '';
-  const text = c.badge ?? (c.kind === 'banCost' ? c.bans[0].slice(5) + (c.bans.length > 1 ? '+' : '') : c.kind === 'global' ? '15' : c.kind === 'goal' || (c.kind === 'feat' && !c.icon) ? '★' : !c.icon ? '!' : c.title.replace(/^(Activa|Juega|Prohibidos?|Solo|Sin) (\d+ )?/, '')[0]);
+  const text = c.badge ?? (c.kind === 'banCost' ? c.bans[0].slice(5) + (c.bans.length > 1 ? '+' : '') : c.kind === 'global' ? String(POINTS[5]) : c.kind === 'goal' || (c.kind === 'feat' && !c.icon) ? '★' : !c.icon ? '!' : c.title.replace(/^(Activa|Juega|Prohibidos?|Solo|Sin) (\d+ )?/, '')[0]);
   return (
     <span className={`hex ${shape} ${/^ban/.test(c.kind) ? 'ban' : ''}`} aria-hidden="true">
       <span>{c.icon && !broken ? <img src={c.icon} alt="" onError={() => setBroken(true)} /> : <b className={text.length > 2 ? 'long' : ''}>{text}</b>}</span>

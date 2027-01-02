@@ -84,6 +84,21 @@ describe('reparto', () => {
     }
     expect([...seen].sort()).toEqual([1, 2, 3, 4]);
   });
+  it('tft: lo prohibido lo dice claro y ninguna otra condición pide esas fichas', () => {
+    const rng = rngOf(12);
+    let n = 0;
+    for (const mode of ['normal', 'caos', 'infierno'] as Mode[]) for (let i = 0; i < 300; i++) {
+      const hand = dealAll(tft, { ...BASE, mode, count: 4 }, [{ pid: 'a' }], rng).a;
+      for (const ban of hand.filter((c) => c.kind === 'banTrait')) {
+        n++;
+        expect(ban.detail).toMatch(/no puedes meter fichas de .+ ni activar/);
+        const banned = data.traits.filter((t) => ban.bans.includes(t.id));
+        const asked = hand.flatMap((c) => c.needs).map((x) => x.replace('pronto:', ''));
+        for (const t of banned) expect(t.champions.filter((c) => asked.includes(c.id))).toEqual([]);
+      }
+    }
+    expect(n).toBeGreaterThan(50);
+  });
   it('tft: las manos caben en un tablero aunque se apague todo', () => {
     const o = { ...BASE, count: 4, champions: false, restrictions: false, rules: false };
     const rng = rngOf(8);
@@ -265,11 +280,11 @@ describe('sala', () => {
     const p = (place: number) => score(seatOf(room, { ...player, marks: {}, place }), true, GAMES.valorant).points;
     expect([p(1), p(2)]).toEqual([5, 0]);
   });
-  it('el imposible suma 15 y no cuenta como condición normal', () => {
+  it('el imposible suma 100 y no cuenta como condición normal', () => {
     const h = [...hand, tft.globals[0]];
     const r = { round: 2, hands: { a: h } } as unknown as RoomDoc;
     const won = score(seatOf(r, { ...player, marks: { 3: 'ok' }, place: null }), true, GAMES.tft);
-    expect(won).toMatchObject({ points: 15, done: 0, total: 3, bonus: true });
+    expect(won).toMatchObject({ points: 100, done: 0, total: 3, bonus: true });
   });
   it('la snitch gana la ronda aunque otro tenga más puntos', () => {
     const h = [...hand, tft.globals[0]];
